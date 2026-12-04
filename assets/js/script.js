@@ -510,6 +510,7 @@
     }
 
     var commands = [
+      { group: "Go to", label: "Live demo: pull the plug", hint: "Section", run: go("#demo") },
       { group: "Go to", label: "What I'm building", hint: "Section", run: go("#building") },
       { group: "Go to", label: "Engineering, up close", hint: "Section", run: go("#engineering") },
       { group: "Go to", label: "Index of work", hint: "Section", run: go("#work") },

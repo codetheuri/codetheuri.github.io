@@ -103,8 +103,8 @@
             company, <a href="https://urizon.co.ke/">Urizon</a>.
           </p>
           <div class="intro-actions">
-            <a class="btn btn-solid" href="#work">See the work</a>
-            <a class="btn btn-line" href="cv.html">Read the CV</a>
+            <a class="btn btn-solid" href="#demo">Try the live demo</a>
+            <a class="btn btn-line" href="#work">See the work</a>
             <span class="kbd-hint" aria-hidden="true">or press <kbd>/</kbd> to jump anywhere</span>
           </div>
         </div>
@@ -123,10 +123,75 @@
         </dl>
       </section>
 
+      <!-- Demo -->
+      <section class="section wrap" id="demo" aria-labelledby="demo-title">
+        <header class="section-head">
+          <p class="section-num">01</p>
+          <h2 id="demo-title">Pull the plug</h2>
+          <p class="section-note">A small working copy of the sync engine behind Salio. Ring up a few sales, then switch the network off or make it flaky. Every sale is saved on the device first, queued, retried with backoff and counted exactly once on the server. Reload the page mid-outage: the queue is still there.</p>
+        </header>
+
+        <div class="demo" id="syncDemo">
+          <div class="demo-controls">
+            <fieldset class="seg">
+              <legend class="subhead">Network</legend>
+              <div class="seg-track">
+                <label><input type="radio" name="demoNet" value="online" checked /><span>Online</span></label>
+                <label><input type="radio" name="demoNet" value="flaky" /><span>Flaky</span></label>
+                <label><input type="radio" name="demoNet" value="offline" /><span>Offline</span></label>
+              </div>
+            </fieldset>
+            <div class="demo-actions">
+              <button type="button" class="chip" id="demoRush">Rush hour</button>
+              <button type="button" class="chip" id="demoReset">Reset</button>
+            </div>
+          </div>
+
+          <div class="demo-stage">
+            <div class="device" role="group" aria-label="Point-of-sale app on the phone">
+              <div class="device-bar">
+                <span>Till 1</span>
+                <span class="net-ind" id="demoNetInd"><i aria-hidden="true"></i><span>Online</span></span>
+              </div>
+              <div class="device-products" id="demoProducts"></div>
+              <div class="device-cart">
+                <ul id="demoCart" aria-label="Current sale"></ul>
+                <button type="button" class="device-clear" id="demoClear" hidden>Clear</button>
+              </div>
+              <button type="button" class="device-charge" id="demoCharge" disabled>Charge</button>
+              <p class="device-toast" id="demoToast"></p>
+              <p class="device-total">On this phone <strong id="demoDevTotal">0 sales · KES 0</strong></p>
+            </div>
+
+            <div class="wire-col">
+              <div class="wire" id="demoWire" aria-hidden="true">
+                <span class="wire-end">phone</span><span class="wire-line"></span><span class="wire-end">server</span>
+              </div>
+              <div class="outbox">
+                <p class="subhead">Outbox <span id="demoOutCount"></span></p>
+                <ol class="outbox-list" id="demoOutbox" aria-label="Sales waiting to sync" tabindex="0"></ol>
+              </div>
+            </div>
+
+            <div class="server" role="group" aria-label="Server">
+              <div class="server-bar">POST /sales</div>
+              <ol class="server-log" id="demoLog" aria-label="Server log"></ol>
+              <p class="device-total">On the server <strong id="demoSrvTotal">0 sales · KES 0</strong></p>
+              <p class="server-dupes">Duplicates ignored <strong id="demoDupes">0</strong></p>
+            </div>
+          </div>
+
+          <div class="demo-foot">
+            <p class="demo-status" id="demoStatus" role="status">Tap a product to start a sale.</p>
+            <p class="demo-note">Each sale carries an idempotency key. When a reply is lost and the phone retries, the server recognises the key and doesn't count the sale twice.</p>
+          </div>
+        </div>
+      </section>
+
       <!-- Building -->
       <section class="section wrap" id="building" aria-labelledby="building-title">
         <header class="section-head">
-          <p class="section-num">01</p>
+          <p class="section-num">02</p>
           <h2 id="building-title">What I'm building</h2>
           <p class="section-note">Running my own company means I own everything: product decisions, architecture, deployment and support. These are the products I've built and run end to end.</p>
         </header>
@@ -136,7 +201,7 @@
       <!-- Engineering -->
       <section class="section wrap" id="engineering" aria-labelledby="eng-title">
         <header class="section-head">
-          <p class="section-num">02</p>
+          <p class="section-num">03</p>
           <h2 id="eng-title">Engineering, up close</h2>
           <p class="section-note">Four problems I've solved in production, sketched the way I'd draw them on a whiteboard.</p>
         </header>
@@ -235,7 +300,7 @@
       <!-- Work index -->
       <section class="section wrap" id="work" aria-labelledby="work-title">
         <header class="section-head">
-          <p class="section-num">03</p>
+          <p class="section-num">04</p>
           <h2 id="work-title">Index of work</h2>
           <p class="section-note">Client systems, websites, products and open source. On desktop, hover a row to preview the site.</p>
         </header>
@@ -263,7 +328,7 @@
       <!-- About -->
       <section class="section wrap" id="about" aria-labelledby="about-title">
         <header class="section-head">
-          <p class="section-num">04</p>
+          <p class="section-num">05</p>
           <h2 id="about-title">About</h2>
         </header>
 
@@ -297,7 +362,7 @@
       <!-- Contact -->
       <section class="section wrap contact" id="contact" aria-labelledby="contact-title">
         <header class="section-head">
-          <p class="section-num">05</p>
+          <p class="section-num">06</p>
           <h2 id="contact-title">Contact</h2>
         </header>
         <p class="contact-lede">
@@ -348,5 +413,6 @@
 
     <script src="assets/data/profile.js"></script>
     <script src="assets/js/script.js" defer></script>
+    <script src="assets/js/demo.js" defer></script>
   </body>
 </html>

@@ -41,5 +41,6 @@ Printing from the browser also works: the page uses zero `@page` margins, so no 
 ## Files
 
 - `assets/css/style.css`, `assets/js/script.js`: home page (filters, command menu with `/` or Ctrl/⌘+K, hover previews, theme)
+- `assets/js/demo.js`: the "Pull the plug" offline-sync demo (outbox, backoff, idempotent server; state kept in localStorage)
 - `assets/css/cv.css`, `assets/js/cv.js`: CV page
 - `robots.txt`, `sitemap.xml`, `assets/imgs/og.png`: SEO and link previews
