@@ -7,7 +7,7 @@
     <meta name="description" content="Joseph Theuri is a backend-leaning full-stack software engineer and founder of Urizon Software. Offline-first apps, payment and API integrations, and Go and PHP services. Open to remote and international roles." />
     <meta name="author" content="Joseph Theuri" />
     <link rel="canonical" href="https://codetheuri.github.io/" />
-    <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#edf0ee" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0c0e10" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
 
@@ -27,6 +27,7 @@
 
     <link rel="icon" href="assets/imgs/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="assets/imgs/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
 
     <script type="application/ld+json">
       {
@@ -89,9 +90,9 @@
       <!-- Intro -->
       <section class="intro wrap" id="top" aria-labelledby="intro-title">
         <div class="intro-text">
-          <p class="eyebrow">
+          <p class="eyebrow" id="netEyebrow" aria-live="polite">
             <span class="status-dot" aria-hidden="true"></span>
-            <span>Open to remote &amp; international roles</span>
+            <span id="netEyebrowText">Open to remote &amp; international roles</span>
           </p>
           <h1 id="intro-title">
             I build software that <em>keeps working</em> when the network, the payment provider or the hardware doesn't.
@@ -109,9 +110,23 @@
           </div>
         </div>
 
-        <figure class="orbit-figure">
-          <canvas id="orbits" width="440" height="440" role="img" aria-label="A wireframe drawing of planets moving along elliptical orbits"></canvas>
-          <figcaption>fig. 1. <a href="https://github.com/codetheuri/orbital-saver">orbital-saver</a>, in miniature: Kepler orbits drawn in wireframe.</figcaption>
+        <figure class="api" id="api" aria-labelledby="api-cap">
+          <figcaption class="visually-hidden" id="api-cap">A small API client. Pick an endpoint to see my profile, live projects or availability as JSON.</figcaption>
+          <div class="api-tabs" role="tablist" aria-label="Endpoints">
+            <button type="button" role="tab" id="apiTab-joseph" aria-controls="apiBody" aria-selected="true" data-ep="joseph">/joseph</button>
+            <button type="button" role="tab" id="apiTab-projects" aria-controls="apiBody" aria-selected="false" tabindex="-1" data-ep="projects">/projects</button>
+            <button type="button" role="tab" id="apiTab-availability" aria-controls="apiBody" aria-selected="false" tabindex="-1" data-ep="availability">/availability</button>
+          </div>
+          <div class="api-req">
+            <span class="api-method" id="apiMethod">GET</span>
+            <span class="api-path" id="apiPath">/v1/joseph</span>
+            <span class="api-status" id="apiStatus" aria-live="polite"></span>
+          </div>
+          <div class="api-body" id="apiBody" role="tabpanel" aria-labelledby="apiTab-joseph" tabindex="0"><noscript><pre>{ "name": "Joseph Theuri", "email": "theurij113@gmail.com" }</pre></noscript></div>
+          <div class="api-foot">
+            <span class="api-meta" id="apiMeta">application/json</span>
+            <button type="button" class="api-hire" id="apiHire"><span>POST</span> /hire →</button>
+          </div>
         </figure>
 
         <dl class="spec" aria-label="At a glance">
@@ -393,7 +408,7 @@
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <p>© <span id="year">2026</span> Joseph Theuri</p>
-        <p>Hand-written HTML, CSS &amp; JS. <a href="https://github.com/codetheuri/codetheuri.github.io">View source</a>.</p>
+        <p>Hand-written HTML, CSS &amp; JS. Works offline. <button type="button" class="link-btn" id="installBtn" hidden>Install as an app</button> <a href="https://github.com/codetheuri/codetheuri.github.io">View source</a>.</p>
       </div>
     </footer>
 

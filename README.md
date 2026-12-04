@@ -38,9 +38,16 @@ so after editing `profile.js` rebuild it with:
 Printing from the browser also works: the page uses zero `@page` margins, so no browser header or footer
 (date, URL) is added.
 
+## Offline
+
+The site works offline and can be installed as an app (`sw.js` + `manifest.webmanifest`).
+Pages, CSS, JS, `profile.js` and the CV PDF are fetched fresh when online, so a normal push shows up straight away.
+Images are served from the cache: **if you replace a screenshot or add a new file, add it to `PRECACHE` in `sw.js`
+and bump `VERSION`.**
+
 ## Files
 
-- `assets/css/style.css`, `assets/js/script.js`: home page (filters, command menu with `/` or Ctrl/⌘+K, hover previews, theme)
+- `assets/css/style.css`, `assets/js/script.js`: home page (API panel in the hero, filters, command menu with `/` or Ctrl/⌘+K, hover previews, theme, offline status)
 - `assets/js/demo.js`: the "Pull the plug" offline-sync demo (outbox, backoff, idempotent server; state kept in localStorage)
 - `assets/css/cv.css`, `assets/js/cv.js`: CV page
 - `robots.txt`, `sitemap.xml`, `assets/imgs/og.png`: SEO and link previews

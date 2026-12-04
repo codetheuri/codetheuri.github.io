@@ -638,140 +638,302 @@
     });
   }
 
-  /* ---------- Orbit figure ---------- */
+  /* ---------- Hero: the portfolio as an API ---------- */
 
-  function initOrbits() {
-    var canvas = document.getElementById("orbits");
-    if (!canvas || !canvas.getContext) return;
-    var ctx = canvas.getContext("2d");
+  // A tiny JSON renderer. Values can be plain JSON or link(text, href), which renders as a clickable string.
+  function link(text, href) { return { __link: href, text: text }; }
 
-    var bodies = [
-      { a: 0.2, e: 0.2, w: 0.4, r: 2.5, m0: 0.0 },
-      { a: 0.33, e: 0.06, w: 2.1, r: 3.5, m0: 2.0 },
-      { a: 0.48, e: 0.1, w: 4.0, r: 4.5, m0: 4.1, accent: true },
-      { a: 0.68, e: 0.24, w: 1.2, r: 6.5, m0: 1.0, ring: true },
-      { a: 0.86, e: 0.05, w: 5.3, r: 3.5, m0: 3.3 }
-    ];
+  function jsonLines(value, maxChars) {
+    var lines = [];
+    var INLINE_MAX = maxChars || 50;
 
-    var colors = {}, size = 0, dpr = 1, running = false, visible = true;
-    var start = performance.now();
+    function isLink(v) { return v && typeof v === "object" && v.__link; }
 
-    function readColors() {
-      var cs = getComputedStyle(root);
-      ["ink", "rule", "accent", "paper"].forEach(function (k) { colors[k] = cs.getPropertyValue("--" + k).trim(); });
+    function scalar(v) {
+      if (isLink(v)) return [{ cls: "j-str", text: JSON.stringify(v.text), href: v.__link }];
+      if (typeof v === "string") return [{ cls: "j-str", text: JSON.stringify(v) }];
+      if (typeof v === "number") return [{ cls: "j-num", text: String(v) }];
+      if (typeof v === "boolean" || v === null) return [{ cls: "j-lit", text: String(v) }];
+      return null;
     }
 
-    function resize() {
-      var rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      size = Math.max(rect.width, 1);
-      canvas.width = Math.round(size * dpr);
-      canvas.height = Math.round(size * dpr);
+    function textLen(tokens) { return tokens.reduce(function (n, t) { return n + t.text.length; }, 0); }
+
+    // Try to print a value on one line; returns tokens or null if it does not fit.
+    function inline(v) {
+      var sc = scalar(v);
+      if (sc) return sc;
+      var out = [];
+      var arr = Array.isArray(v);
+      out.push({ cls: "j-p", text: arr ? "[" : "{ " });
+      var keys = arr ? v.map(function (_, i) { return i; }) : Object.keys(v);
+      for (var i = 0; i < keys.length; i++) {
+        if (i) out.push({ cls: "j-p", text: ", " });
+        if (!arr) out.push({ cls: "j-key", text: JSON.stringify(keys[i]) }, { cls: "j-p", text: ": " });
+        var inner = inline(v[keys[i]]);
+        if (!inner) return null;
+        out = out.concat(inner);
+      }
+      out.push({ cls: "j-p", text: arr ? "]" : " }" });
+      if (!arr && !keys.length) out = [{ cls: "j-p", text: "{}" }];
+      return out;
     }
 
-    function eccentricAnomaly(M, e) {
-      var E = M;
-      for (var i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-      return E;
-    }
-
-    function point(b, E, R) {
-      var a = b.a * R, minor = a * Math.sqrt(1 - b.e * b.e);
-      var x = a * (Math.cos(E) - b.e), y = minor * Math.sin(E);
-      var c = Math.cos(b.w), s = Math.sin(b.w);
-      return [x * c - y * s, x * s + y * c];
-    }
-
-    function draw(t) {
-      var R = (size / 2) * 0.94;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, size, size);
-      ctx.save();
-      ctx.translate(size / 2, size / 2);
-      ctx.lineWidth = 1;
-
-      ctx.strokeStyle = colors.rule;
-      ctx.setLineDash([2, 4]);
-      ctx.beginPath();
-      ctx.moveTo(-R, 0); ctx.lineTo(R, 0);
-      ctx.moveTo(0, -R); ctx.lineTo(0, R);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      bodies.forEach(function (b) {
-        ctx.beginPath();
-        for (var k = 0; k <= 120; k++) {
-          var p = point(b, (k / 120) * Math.PI * 2, R);
-          k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
-        }
-        ctx.strokeStyle = colors.rule;
-        ctx.stroke();
+    function emit(depth, prefix, v, comma) {
+      var pad = depth * 2;
+      var one = inline(v);
+      // Scalars always stay on one line (CSS wraps them); objects and arrays break when too wide.
+      if (one && (scalar(v) || pad + textLen(prefix) + textLen(one) <= INLINE_MAX)) {
+        lines.push({ pad: pad, tokens: prefix.concat(one, comma ? [{ cls: "j-p", text: "," }] : []) });
+        return;
+      }
+      var arr = Array.isArray(v);
+      lines.push({ pad: pad, tokens: prefix.concat([{ cls: "j-p", text: arr ? "[" : "{" }]) });
+      var keys = arr ? v.map(function (_, i) { return i; }) : Object.keys(v);
+      keys.forEach(function (k, i) {
+        var pre = arr ? [] : [{ cls: "j-key", text: JSON.stringify(k) }, { cls: "j-p", text: ": " }];
+        emit(depth + 1, pre, v[k], i < keys.length - 1);
       });
+      lines.push({ pad: pad, tokens: [{ cls: "j-p", text: (arr ? "]" : "}") + (comma ? "," : "") }] });
+    }
 
-      ctx.strokeStyle = colors.ink;
-      ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fillStyle = colors.ink; ctx.fill();
+    emit(0, [], value, false);
+    return lines;
+  }
 
-      bodies.forEach(function (b) {
-        var period = 14 * Math.pow(b.a / 0.2, 1.5);
-        var M = b.m0 + (t / period) * Math.PI * 2;
-        var p = point(b, eccentricAnomaly(M % (Math.PI * 2), b.e), R);
-        var stroke = b.accent ? colors.accent : colors.ink;
+  function snake(label) { return label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
 
-        ctx.beginPath();
-        for (var k = 0; k <= 16; k++) {
-          var q = point(b, eccentricAnomaly((M - k * 0.035) % (Math.PI * 2), b.e), R);
-          k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+  function localTime() {
+    try {
+      return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: P.timezone || "Africa/Nairobi" }).format(new Date());
+    } catch (e) { return null; }
+  }
+
+  function apiResponses() {
+    var langs = (P.skills.filter(function (s) { return s.group === "Languages"; })[0] || { items: [] }).items;
+    var hours = P.workHours || [8, 18];
+    var myOffset = tzOffsetHours(P.timezone || "Africa/Nairobi");
+    if (myOffset == null) myOffset = 3;
+    var mine = toUtcSegments(hours[0], hours[1], myOffset);
+    var overlap = {};
+    [["London", "Europe/London"], ["Berlin", "Europe/Berlin"], ["Dubai", "Asia/Dubai"], ["New York", "America/New_York"]].forEach(function (c) {
+      var off = tzOffsetHours(c[1]);
+      if (off != null) overlap[c[0]] = overlapHours(mine, toUtcSegments(9, 17, off)) + "h";
+    });
+    function pad2(n) { return String(n).padStart(2, "0") + ":00"; }
+
+    // Products and systems that real people use today
+    var inUse = P.work.filter(function (w) {
+      return (w.category === "product" || w.category === "system") && w.slug !== "urizon" &&
+        !/development|prototype|open source/i.test(w.status || "");
+    });
+
+    return {
+      joseph: {
+        path: "/v1/joseph",
+        body: {
+          name: P.name,
+          role: P.headline,
+          founder_of: link("Urizon Software", "https://urizon.co.ke/"),
+          core: langs.slice(0, 4),
+          good_at: ["offline sync", "payments", "APIs"],
+          based: P.location,
+          local_time: (localTime() || "") + " " + (P.utcOffsetLabel || ""),
+          open_to: P.openTo,
+          links: { cv: link("/cv.html", "cv.html"), github: link("github.com/codetheuri", "https://github.com/codetheuri") }
         }
-        ctx.strokeStyle = stroke;
-        ctx.globalAlpha = 0.45;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-
-        ctx.beginPath();
-        ctx.arc(p[0], p[1], b.r, 0, Math.PI * 2);
-        ctx.fillStyle = colors.paper;
-        ctx.fill();
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-        if (b.ring) {
-          ctx.beginPath();
-          ctx.ellipse(p[0], p[1], b.r * 2, b.r * 0.6, -0.4, 0, Math.PI * 2);
-          ctx.stroke();
+      },
+      projects: {
+        path: "/v1/projects?in_use=true&limit=4",
+        body: {
+          count: inUse.length,
+          data: inUse.slice(0, 4).map(function (w) {
+            var href = w.url || w.repo;
+            var o = { name: href ? link(w.name, href) : w.name, status: w.status };
+            (w.metrics || []).forEach(function (m) { o[snake(m.label)] = /^\d+$/.test(m.value) ? Number(m.value) : m.value; });
+            if (!w.metrics) o.client = w.client;
+            return o;
+          }),
+          all_work: link("#work", "#work")
         }
-        ctx.lineWidth = 1;
+      },
+      availability: {
+        path: "/v1/availability",
+        body: {
+          open_to: P.openTo,
+          work_authorisation: P.workAuth,
+          timezone: P.utcOffsetLabel,
+          hours: pad2(hours[0]) + "–" + pad2(hours[1]) + " local",
+          overlap_9_to_5: overlap,
+          languages: P.languages,
+          email: link(P.email, "mailto:" + P.email)
+        }
+      },
+      hire: {
+        method: "POST",
+        path: "/v1/hire",
+        status: "202 Accepted",
+        body: { status: "accepted", message: "Opening your email app…", to: link(P.email, "mailto:" + P.email) }
+      }
+    };
+  }
+
+  function initApi() {
+    var root = document.getElementById("api");
+    if (!root) return;
+    var body = document.getElementById("apiBody");
+    var statusEl = document.getElementById("apiStatus");
+    var pathEl = document.getElementById("apiPath");
+    var methodEl = document.getElementById("apiMethod");
+    var metaEl = document.getElementById("apiMeta");
+    var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    var run = 0;
+
+    function lineNode(l) {
+      var row = h("div", { class: "j-line" });
+      var c = h("span", { class: "j-c", style: l.pad ? "padding-left:" + l.pad + "ch" : null });
+      row.appendChild(c);
+      l.tokens.forEach(function (t) {
+        if (t.href) {
+          var a = h("a", { class: t.cls, href: t.href, text: t.text });
+          if (/^https?:/.test(t.href)) { a.target = "_blank"; a.rel = "noopener"; }
+          c.appendChild(a);
+        } else c.appendChild(h("span", { class: t.cls, text: t.text }));
       });
-      ctx.restore();
+      return row;
     }
 
-    function frame(now) {
-      if (!running) return;
-      draw((now - start) / 1000);
-      requestAnimationFrame(frame);
+    function show(key, after, instant) {
+      var res = apiResponses()[key];
+      var id = ++run;
+      // Fit objects and arrays to the panel width: monospace glyphs are ~0.6em wide, minus the line-number gutter.
+      var fs = parseFloat(getComputedStyle(body).fontSize) || 11.5;
+      var fit = Math.floor((body.clientWidth - 4.2 * fs) / (fs * 0.6));
+      var lines = jsonLines(res.body, Math.max(26, Math.min(56, fit)));
+      var bytes = new Blob([JSON.stringify(res.body, function (k, v) { return v && v.__link ? v.text : v; })]).size;
+      methodEl.textContent = res.method || "GET";
+      methodEl.classList.toggle("is-post", res.method === "POST");
+      pathEl.textContent = res.path;
+      statusEl.textContent = "···";
+      statusEl.className = "api-status is-pending";
+      body.textContent = "";
+      var pre = h("pre", { class: "j" });
+      var code = h("code");
+      pre.appendChild(code);
+      body.appendChild(pre);
+      body.scrollTop = 0;
+
+      function done() {
+        statusEl.textContent = res.status || "200 OK";
+        statusEl.className = "api-status";
+        metaEl.textContent = "application/json · " + bytes + " B · " + (navigator.onLine ? "served locally" : "served offline");
+        if (after) after();
+      }
+
+      if (instant || reducedMotion.matches) {
+        lines.forEach(function (l) { code.appendChild(lineNode(l)); });
+        return done();
+      }
+      // Stream lines in, like a response arriving.
+      var i = 0;
+      setTimeout(function step() {
+        if (id !== run) return;
+        if (i < lines.length) {
+          code.appendChild(lineNode(lines[i++]));
+          setTimeout(step, 28);
+        } else done();
+      }, 260);
     }
+
+    function select(tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+      });
+      body.setAttribute("aria-labelledby", tab ? tab.id : "apiHire");
+      if (tab && focus) tab.focus();
+    }
+
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { select(t); show(t.dataset.ep); });
+      t.addEventListener("keydown", function (e) {
+        var j = null;
+        if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") j = 0;
+        else if (e.key === "End") j = tabs.length - 1;
+        if (j == null) return;
+        e.preventDefault();
+        select(tabs[j], true);
+        show(tabs[j].dataset.ep);
+      });
+    });
+
+    document.getElementById("apiHire").addEventListener("click", function () {
+      select(null);
+      show("hire", function () {
+        setTimeout(function () {
+          window.location.href = "mailto:" + P.email + "?subject=" + encodeURIComponent("Role at your company");
+        }, 500);
+      });
+    });
+
+    window.addEventListener("online", function () { metaEl.textContent = metaEl.textContent.replace("served offline", "served locally"); });
+    window.addEventListener("offline", function () { metaEl.textContent = metaEl.textContent.replace("served locally", "served offline"); });
+
+    // Re-flow the JSON when the panel width changes (e.g. a phone is rotated).
+    var lastW = body.clientWidth, rt;
+    window.addEventListener("resize", function () {
+      clearTimeout(rt);
+      rt = setTimeout(function () {
+        if (Math.abs(body.clientWidth - lastW) < 24) return;
+        lastW = body.clientWidth;
+        var sel = tabs.filter(function (t) { return t.getAttribute("aria-selected") === "true"; })[0];
+        if (sel) show(sel.dataset.ep, null, true);
+      }, 200);
+    });
+
+    show("joseph");
+  }
+
+  /* ---------- Offline: service worker, network status, install ---------- */
+
+  function initOffline() {
+    var text = document.getElementById("netEyebrowText");
+    var eyebrow = document.getElementById("netEyebrow");
+    var normal = text ? text.textContent : "";
 
     function update() {
-      var shouldRun = visible && !document.hidden && !reducedMotion.matches;
-      if (shouldRun && !running) {
-        running = true;
-        requestAnimationFrame(frame);
-      } else if (!shouldRun) {
-        running = false;
-        draw((performance.now() - start) / 1000);
-      }
+      if (!text) return;
+      var off = !navigator.onLine;
+      text.textContent = off ? "You're offline. This page still works. That's the point." : normal;
+      eyebrow.classList.toggle("is-offline", off);
+    }
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
+
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () { /* offline support is a bonus */ });
+      });
     }
 
-    readColors();
-    resize();
-    draw(0);
-    window.addEventListener("resize", function () { resize(); draw((performance.now() - start) / 1000); });
-    document.addEventListener("themechange", function () { readColors(); draw((performance.now() - start) / 1000); });
-    document.addEventListener("visibilitychange", update);
-    reducedMotion.addEventListener("change", update);
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; update(); }).observe(canvas);
-    }
-    update();
+    var btn = document.getElementById("installBtn");
+    var deferred = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferred = e;
+      if (btn) btn.hidden = false;
+    });
+    window.addEventListener("appinstalled", function () { deferred = null; if (btn) btn.hidden = true; });
+    if (btn) btn.addEventListener("click", function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred = null;
+      btn.hidden = true;
+    });
   }
 
   /* ---------- Boot ---------- */
@@ -788,5 +950,6 @@
   initActivity();
   initOverlap();
   initCommandMenu();
-  initOrbits();
+  initApi();
+  initOffline();
 })();

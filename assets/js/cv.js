@@ -146,4 +146,9 @@
   var btn = document.getElementById("printBtn");
   if (btn) btn.addEventListener("click", function () { window.print(); });
   document.title = "CV — " + P.name;
+
+  // Same service worker as the home page, so the CV also opens offline.
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
 })();
