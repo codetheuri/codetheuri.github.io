@@ -2,387 +2,351 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Joseph Theuri | Software Engineer</title>
-    <meta name="description" content="Joseph Theuri - Software Engineer Portfolio" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Joseph Theuri — Backend &amp; Full-Stack Software Engineer (Go, PHP, TypeScript)</title>
+    <meta name="description" content="Joseph Theuri is a backend-leaning full-stack software engineer and founder of Urizon Software. Offline-first apps, payment and API integrations, and Go and PHP services. Open to remote and international roles." />
     <meta name="author" content="Joseph Theuri" />
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
-    <link rel="icon" href="assets/imgs/header.jpg" type="image/jpg">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="canonical" href="https://codetheuri.github.io/" />
+    <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0e10" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Joseph Theuri" />
+    <meta property="og:title" content="Joseph Theuri — Backend &amp; Full-Stack Software Engineer" />
+    <meta property="og:description" content="Software that keeps working when the network, the payment provider or the hardware doesn't. Open to remote and international roles." />
+    <meta property="og:url" content="https://codetheuri.github.io/" />
+    <meta property="og:image" content="https://codetheuri.github.io/assets/imgs/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Joseph Theuri — Software Engineer" />
+    <meta property="profile:first_name" content="Joseph" />
+    <meta property="profile:last_name" content="Theuri" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@theurijoseph3" />
+
+    <link rel="icon" href="assets/imgs/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/imgs/apple-touch-icon.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Joseph Theuri",
+        "jobTitle": "Software Engineer",
+        "description": "Backend-leaning full-stack software engineer. Open to remote and international roles.",
+        "url": "https://codetheuri.github.io/",
+        "email": "mailto:theurij113@gmail.com",
+        "address": { "@type": "PostalAddress", "addressLocality": "Mombasa", "addressCountry": "KE" },
+        "worksFor": { "@type": "Organization", "name": "Urizon Software", "url": "https://urizon.co.ke/" },
+        "alumniOf": { "@type": "CollegeOrUniversity", "name": "Technical University of Mombasa" },
+        "knowsAbout": ["Go", "PHP", "Yii2", "Laravel", "Python", "FastAPI", "Vue.js", "Nuxt", "Flutter", "PostgreSQL", "M-Pesa Daraja", "KRA eTIMS", "Docker"],
+        "sameAs": ["https://github.com/codetheuri", "https://x.com/theurijoseph3", "https://urizon.co.ke/"]
+      }
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("theme");
+          if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+        } catch (e) {}
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/style.css" />
   </head>
 
   <body>
-    <!-- Navigation -->
-    <nav id="navbar" class="navbar">
-      <div class="nav-container">
-        <div class="nav-content">
-          <div class="nav-brand">Joseph Theuri</div>
-          
-          <!-- Desktop Navigation -->
-          <div class="nav-menu">
-            <a href="#home" class="nav-link">Home</a>
-            <a href="#about" class="nav-link">About</a>
-            <a href="#services" class="nav-link">Services</a>
-            <a href="#portfolio" class="nav-link">Portfolio</a>
-            <a href="#contact" class="nav-link">Contact</a>
-          </div>
-          
-          <!-- Theme Toggle and Mobile Menu -->
-          <div class="nav-actions">
-            <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
-              <i class="fas fa-moon" id="themeIcon"></i>
-            </button>
-            <button class="mobile-menu-btn" id="mobileMenuBtn">
-              <i class="fas fa-bars" id="menuIcon"></i>
-            </button>
-          </div>
-        </div>
-        
-        <!-- Mobile Navigation -->
-        <div class="mobile-menu" id="mobileMenu">
-          <a href="#home" class="mobile-nav-link">Home</a>
-          <a href="#about" class="mobile-nav-link">About</a>
-          <a href="#services" class="mobile-nav-link">Services</a>
-          <a href="#portfolio" class="mobile-nav-link">Portfolio</a>
-          <a href="#contact" class="mobile-nav-link">Contact</a>
-        </div>
-      </div>
-    </nav>
+    <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- Hero Section -->
-    <section id="home" class="hero">
-      <div class="hero-bg"></div>
-      <div class="floating-elements">
-        <div class="float-1"></div>
-        <div class="float-2"></div>
-        <div class="float-3"></div>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="#top" class="brand" aria-label="Joseph Theuri, back to top">joseph<span>/</span>theuri</a>
+        <nav aria-label="Primary">
+          <ul class="nav-list">
+            <li><a href="#work">Work</a></li>
+            <li><a href="#engineering">Engineering</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#contact">Contact</a></li>
+            <li><a href="cv.html">CV</a></li>
+          </ul>
+        </nav>
+        <button class="cmdk-trigger" id="cmdkOpen" type="button" aria-haspopup="dialog" aria-label="Open command menu">
+          <span class="cmdk-trigger-label">Jump to</span><kbd id="cmdkKey">Ctrl K</kbd>
+        </button>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
       </div>
-      
-      <div class="hero-container">
-        <div class="hero-content">
-          <div class="hero-greeting">👋 Hello, I'm</div>
-          <h1 class="hero-title">Joseph Theuri</h1>
-          <p class="hero-subtitle">
-            Software Engineer crafting digital experiences with 
-            <span class="highlight">modern technologies</span> and 
-            <span class="highlight">clean code</span>
+    </header>
+
+    <main id="main">
+      <!-- Intro -->
+      <section class="intro wrap" id="top" aria-labelledby="intro-title">
+        <div class="intro-text">
+          <p class="eyebrow">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Open to remote &amp; international roles</span>
           </p>
-          
-          <div class="hero-buttons">
-            <a href="https://github.com/codetheuri" target="_blank" class="btn btn-primary">
-              <i class="fab fa-github"></i>
-              View My Work
-            </a>
-            <a href="#contact" class="btn btn-outline">Get In Touch</a>
-          </div>
-          
-          <div class="hero-skills">
-            <span class="skill-tag">Vue</span>
-            <span class="skill-tag">Nuxt</span>
-            <span class="skill-tag">TypeScript</span>
-            <span class="skill-tag">JavaScript</span>
-            <span class="skill-tag">PHP</span>
-            <span class="skill-tag">Python</span>
-            <span class="skill-tag">GO</span>
-            <span class="skill-tag">MySQL</span>
-          
-            <span class="skill-tag">PostgreSQL</span>
+          <h1 id="intro-title">
+            I build software that <em>keeps working</em> when the network, the payment provider or the hardware doesn't.
+          </h1>
+          <p class="lede">
+            I'm Joseph Theuri, a backend-leaning full-stack engineer. I design offline-first apps that sync safely, payment and
+            government-API integrations, device data pipelines, and Go and PHP services with clean, documented contracts.
+            I've shipped systems for hospitality, logistics, construction and a public university, and I run my own software
+            company, <a href="https://urizon.co.ke/">Urizon</a>.
+          </p>
+          <div class="intro-actions">
+            <a class="btn btn-solid" href="#work">See the work</a>
+            <a class="btn btn-line" href="cv.html">Read the CV</a>
+            <span class="kbd-hint" aria-hidden="true">or press <kbd>/</kbd> to jump anywhere</span>
           </div>
         </div>
-        
-        <div class="scroll-indicator">
-          <a href="#about">
-            <i class="fas fa-chevron-down"></i>
-          </a>
-        </div>
-      </div>
-    </section>
 
-    <!-- About Section -->
-    <section id="about" class="about">
-      <div class="container">
+        <figure class="orbit-figure">
+          <canvas id="orbits" width="440" height="440" role="img" aria-label="A wireframe drawing of planets moving along elliptical orbits"></canvas>
+          <figcaption>fig. 1. <a href="https://github.com/codetheuri/orbital-saver">orbital-saver</a>, in miniature: Kepler orbits drawn in wireframe.</figcaption>
+        </figure>
+
+        <dl class="spec" aria-label="At a glance">
+          <div><dt>Role</dt><dd>Backend-leaning full-stack</dd></div>
+          <div><dt>Core</dt><dd>Go · PHP · Python · TypeScript</dd></div>
+          <div><dt>Good at</dt><dd>Offline sync, payments, APIs</dd></div>
+          <div><dt>Based</dt><dd>Mombasa, Kenya · <time id="localTime">--:--</time> (UTC+3)</dd></div>
+          <div><dt>Since</dt><dd>2023 shipping production code</dd></div>
+        </dl>
+      </section>
+
+      <!-- Building -->
+      <section class="section wrap" id="building" aria-labelledby="building-title">
+        <header class="section-head">
+          <p class="section-num">01</p>
+          <h2 id="building-title">What I'm building</h2>
+          <p class="section-note">Running my own company means I own everything: product decisions, architecture, deployment and support. These are the products I've built and run end to end.</p>
+        </header>
+        <div class="ventures" id="ventures"></div>
+      </section>
+
+      <!-- Engineering -->
+      <section class="section wrap" id="engineering" aria-labelledby="eng-title">
+        <header class="section-head">
+          <p class="section-num">02</p>
+          <h2 id="eng-title">Engineering, up close</h2>
+          <p class="section-note">Four problems I've solved in production, sketched the way I'd draw them on a whiteboard.</p>
+        </header>
+
+        <div class="eng-grid">
+          <article class="eng">
+            <svg class="diagram" viewBox="0 0 360 150" role="img" aria-labelledby="d1t">
+              <title id="d1t">Offline-first flow: a sale is written to the local database and an outbox, then sent to the sync API when the device reconnects.</title>
+              <defs><marker id="m1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" class="d-head"/></marker></defs>
+              <rect class="d-box" x="4" y="40" width="72" height="36" rx="3"/><text class="d-label" x="40" y="62" text-anchor="middle">tap sale</text>
+              <rect class="d-box d-hot" x="100" y="40" width="72" height="36" rx="3"/><text class="d-label" x="136" y="62" text-anchor="middle">local DB</text>
+              <rect class="d-box" x="196" y="40" width="72" height="36" rx="3"/><text class="d-label" x="232" y="62" text-anchor="middle">outbox</text>
+              <rect class="d-box" x="284" y="40" width="72" height="36" rx="3"/><text class="d-label" x="320" y="62" text-anchor="middle">sync API</text>
+              <path class="d-line" d="M76 58H98" marker-end="url(#m1)"/>
+              <path class="d-line" d="M172 58H194" marker-end="url(#m1)"/>
+              <path class="d-line d-dash" d="M268 58H282" marker-end="url(#m1)"/>
+              <text class="d-note" x="276" y="30" text-anchor="middle">on reconnect</text>
+              <path class="d-line d-dash" d="M276 34V44"/>
+              <text class="d-note" x="136" y="100" text-anchor="middle">writes never wait</text>
+              <text class="d-note" x="136" y="113" text-anchor="middle">for the network</text>
+              <text class="d-note" x="232" y="100" text-anchor="middle">queued until</text>
+              <text class="d-note" x="232" y="113" text-anchor="middle">back online</text>
+            </svg>
+            <p class="eng-tag">Salio · Android</p>
+            <h3>Selling with no signal</h3>
+            <p>Shops lose connectivity all the time. Every sale, stock change and payment is written locally first and queued, so the counter never blocks on the network. The queue syncs in the background when the phone comes back online.</p>
+          </article>
+
+          <article class="eng">
+            <svg class="diagram" viewBox="0 0 360 150" role="img" aria-labelledby="d2t">
+              <title id="d2t">Device pipeline: punches from several biometric terminal brands are normalised and deduplicated, then delivered as signed webhooks to HR and payroll systems.</title>
+              <defs><marker id="m2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" class="d-head"/></marker></defs>
+              <rect class="d-box" x="4" y="18" width="78" height="26" rx="3"/><text class="d-label" x="43" y="35" text-anchor="middle">ZKTeco</text>
+              <rect class="d-box" x="4" y="62" width="78" height="26" rx="3"/><text class="d-label" x="43" y="79" text-anchor="middle">Hikvision</text>
+              <rect class="d-box" x="4" y="106" width="78" height="26" rx="3"/><text class="d-label" x="43" y="123" text-anchor="middle">Suprema +2</text>
+              <path class="d-line" d="M82 31C100 31 100 70 118 72" marker-end="url(#m2)"/>
+              <path class="d-line" d="M82 75H118" marker-end="url(#m2)"/>
+              <path class="d-line" d="M82 119C100 119 100 80 118 78" marker-end="url(#m2)"/>
+              <rect class="d-box d-hot" x="120" y="52" width="100" height="46" rx="3"/>
+              <text class="d-label" x="170" y="72" text-anchor="middle">normalise</text>
+              <text class="d-label" x="170" y="86" text-anchor="middle">+ dedupe</text>
+              <path class="d-line" d="M220 75H246" marker-end="url(#m2)"/>
+              <rect class="d-box" x="248" y="52" width="108" height="46" rx="3"/>
+              <text class="d-label" x="302" y="72" text-anchor="middle">signed</text>
+              <text class="d-label" x="302" y="86" text-anchor="middle">webhook / REST</text>
+              <text class="d-note" x="302" y="122" text-anchor="middle">→ any HR / payroll</text>
+            </svg>
+            <p class="eng-tag">Attendance Gateway · PHP</p>
+            <h3>Five device vendors, one clean stream</h3>
+            <p>Biometric terminals from five vendors speak different protocols and resend the same clock-in punches. The gateway converts them to one format, drops duplicates, and delivers each punch to HR and payroll systems as a signed webhook that receivers can verify.</p>
+          </article>
+
+          <article class="eng">
+            <svg class="diagram" viewBox="0 0 360 150" role="img" aria-labelledby="d3t">
+              <title id="d3t">Sequence: the applicant applies in the portal, the portal opens the government payment gateway checkout, the gateway confirms payment back to the portal, and the portal enrols the applicant.</title>
+              <defs><marker id="m3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" class="d-head"/></marker></defs>
+              <rect class="d-box" x="14" y="4" width="72" height="22" rx="3"/><text class="d-label" x="50" y="19" text-anchor="middle">applicant</text>
+              <rect class="d-box d-hot" x="144" y="4" width="72" height="22" rx="3"/><text class="d-label" x="180" y="19" text-anchor="middle">portal</text>
+              <rect class="d-box" x="274" y="4" width="72" height="22" rx="3"/><text class="d-label" x="310" y="19" text-anchor="middle">gateway</text>
+              <path class="d-life" d="M50 26V146M180 26V146M310 26V146"/>
+              <path class="d-line" d="M50 48H178" marker-end="url(#m3)"/><text class="d-note" x="115" y="43" text-anchor="middle">apply + pay</text>
+              <path class="d-line" d="M180 74H308" marker-end="url(#m3)"/><text class="d-note" x="245" y="69" text-anchor="middle">checkout (iframe)</text>
+              <path class="d-line d-dash" d="M310 100H182" marker-end="url(#m3)"/><text class="d-note" x="245" y="95" text-anchor="middle">payment confirmed</text>
+              <path class="d-line" d="M180 126H52" marker-end="url(#m3)"/><text class="d-note" x="115" y="121" text-anchor="middle">enrolled + receipt</text>
+            </svg>
+            <p class="eng-tag">SeaSmart Portal · Vue</p>
+            <h3>Government payments inside a web app</h3>
+            <p>Course fees go through the national government's payment gateway. The portal embeds its checkout, then updates the application only after the gateway confirms payment, never because the browser said it worked.</p>
+          </article>
+
+          <article class="eng">
+            <svg class="diagram" viewBox="0 0 360 150" role="img" aria-labelledby="d4t">
+              <title id="d4t">Code-first API: one typed Go handler generates both the OpenAPI documentation and the role-based access policy.</title>
+              <defs><marker id="m4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" class="d-head"/></marker></defs>
+              <rect class="d-box d-hot" x="4" y="28" width="150" height="94" rx="3"/>
+              <text class="d-code" x="16" y="52">func GetInvoice(</text>
+              <text class="d-code" x="16" y="68">  ctx, in *Req,</text>
+              <text class="d-code" x="16" y="84">) (*Invoice, error)</text>
+              <text class="d-code d-dim" x="16" y="106">// role: finance.read</text>
+              <path class="d-line" d="M154 60C190 60 196 40 228 40" marker-end="url(#m4)"/>
+              <path class="d-line" d="M154 92C190 92 196 112 228 112" marker-end="url(#m4)"/>
+              <rect class="d-box" x="230" y="20" width="126" height="40" rx="3"/>
+              <text class="d-label" x="293" y="37" text-anchor="middle">OpenAPI 3 spec</text>
+              <text class="d-note" x="293" y="51" text-anchor="middle">+ docs at /docs</text>
+              <rect class="d-box" x="230" y="92" width="126" height="40" rx="3"/>
+              <text class="d-label" x="293" y="109" text-anchor="middle">RBAC policy</text>
+              <text class="d-note" x="293" y="123" text-anchor="middle">tusk auth sync</text>
+            </svg>
+            <p class="eng-tag">Tusk · Go, open source</p>
+            <h3>One handler, docs and permissions included</h3>
+            <p>In Tusk, typed request and response structs generate the OpenAPI spec, and permissions are declared next to the routes they protect. Docs and access control are built from the code, so they can't drift from it.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Work index -->
+      <section class="section wrap" id="work" aria-labelledby="work-title">
+        <header class="section-head">
+          <p class="section-num">03</p>
+          <h2 id="work-title">Index of work</h2>
+          <p class="section-note">Client systems, websites, products and open source. On desktop, hover a row to preview the site.</p>
+        </header>
+
+        <div class="filters" role="group" aria-label="Filter work by type" id="filters"></div>
+
+        <div class="index-head" aria-hidden="true">
+          <span>Project</span><span>For</span><span>Stack</span><span></span>
+        </div>
+        <ol class="index" id="workIndex" aria-live="polite"></ol>
+
+        <noscript>
+          <p class="section-note">This list needs JavaScript. The code is on <a href="https://github.com/codetheuri">GitHub</a>.</p>
+        </noscript>
+
+        <div class="subsection">
+          <h3 class="subhead">Recently pushed on GitHub</h3>
+          <ul class="activity" id="activity">
+            <li class="activity-empty">Loading from GitHub…</li>
+          </ul>
+          <p class="more"><a href="https://github.com/codetheuri?tab=repositories">All repositories on GitHub <span aria-hidden="true">→</span></a></p>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="section wrap" id="about" aria-labelledby="about-title">
+        <header class="section-head">
+          <p class="section-num">04</p>
+          <h2 id="about-title">About</h2>
+        </header>
+
         <div class="about-grid">
-          <div class="about-image">
-            <div class="image-decoration"></div>
-            <div class="image-decoration-2"></div>
-            <div class="profile-card">
-              <img src="assets/imgs/folio-3.jpg" alt="Joseph Theuri" class="profile-img">
-            </div>
-          </div>
-          
-          <div class="about-content">
-            <p class="section-subtitle">Who Am I?</p>
-            <h2 class="section-title">About <span class="gradient-text">Me</span></h2>
-            
-            <div class="about-text">
-              <p>
-                I'm a Software Engineer with hands-on experience in both front-end and back-end development. 
-                My work spans real-world projects, covering technologies such as 
-                <span class="highlight">HTML, CSS, JavaScript, PHP, SQL, PostgreSQL, Node.js, Nuxt and Vue.js</span>.
-              </p>
-              
-              <p>
-                I enjoy building clean, functional web applications that solve real problems, with an emphasis on 
-                usability, performance, and 
-                <span class="highlight">Assurance of Reliability (AOR)</span> 
-                — ensuring that systems behave predictably and reliably across various scenarios.
-              </p>
-              
-              <p>
-                Through solo and collaborative projects, I've strengthened my ability to write maintainable code, 
-                integrate third-party APIs, and communicate effectively with teams and stakeholders. I'm always 
-                learning, building, and looking to push my skills further as a Software Engineer.
-              </p>
-            </div>
-            
-            <div class="stats">
-              <div class="stat">
-                <div class="stat-number">2+</div>
-                <div class="stat-label">Years Experience</div>
-              </div>
-              <div class="stat">
-                <div class="stat-number">12+</div>
-                <div class="stat-label">Projects Completed</div>
-              </div>
-              <div class="stat">
-                <div class="stat-number">10+</div>
-                <div class="stat-label">Technologies</div>
-              </div>
-            </div>
-            
-            <a href="src/assets/pdfs/cv.pdf" download="Joseph_Theuri_Resume.pdf" class="btn btn-outline">
-              <i class="fas fa-download"></i>
-              Download Resume
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Services Section -->
-<!-- Services Section -->
-<section id="services" class="services">
-  <div class="container">
-    <div class="section-header">
-      <p class="section-subtitle">What I Do?</p>
-      <h2 class="section-title">My <span class="gradient-text">Services</span></h2>
-      <p class="section-description">
-        I provide comprehensive software development and infrastructure solutions to help bring your ideas to life.
-      </p>
-    </div>
-    
-    <div class="services-grid">
-      <!-- Existing Services -->
-      <div class="service-card">
-        <div class="service-icon">
-          <i class="fas fa-code"></i>
-        </div>
-        <h3 class="service-title">Frontend Development</h3>
-        <p class="service-description">
-          Designing and implementing user interfaces using HTML, CSS, JavaScript, Nuxt, and Vue.js with modern best practices.
-        </p>
-      </div>
-      
-      <div class="service-card">
-        <div class="service-icon">
-          <i class="fas fa-server"></i>
-        </div>
-        <h3 class="service-title">Backend Development</h3>
-        <p class="service-description">
-          Developing server-side logic using PHP, Node.js, and GO with robust API design and implementation.
-        </p>
-      </div>
-      
-      <div class="service-card">
-        <div class="service-icon">
-          <i class="fas fa-database"></i>
-        </div>
-        <h3 class="service-title">Database Management</h3>
-        <p class="service-description">
-          Working with databases such as MySQL, MongoDB, and PostgreSQL to store, retrieve, and optimize data efficiently.
-        </p>
-      </div>
-      
-      <!-- New: DevOps Service Card -->
-      <div class="service-card">
-        <div class="service-icon">
-          <i class="fas fa-cogs"></i> <!-- or use "fab fa-docker" for Docker -->
-        </div>
-        <h3 class="service-title">DevOps & CI/CD</h3>
-        <p class="service-description">
-          Implementing CI/CD pipelines (GitHub Actions, Jenkins), containerization (Docker), and infrastructure automation .</p>
-      </div>
-      
-      <!-- New: Cloud Services Card -->
-      <div class="service-card">
-        <div class="service-icon">
-          <i class="fas fa-cloud"></i> <!-- or "fab fa-aws" for AWS -->
-        </div>
-        <h3 class="service-title">Cloud Solutions</h3>
-        <p class="service-description">
-          Deploying and managing scalable cloud infrastructure on GCP, including serverless architectures and microservices.
-        </p>
-      </div>
-      
-      <!-- Existing: Team Collaboration -->
-      <div class="service-card">
-        <div class="service-icon">
-          <i class="fas fa-users"></i>
-        </div>
-        <h3 class="service-title">Team Collaboration</h3>
-        <p class="service-description">
-          Collaborating with other developers, staying up-to-date with latest trends, and maintaining code quality standards.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-    <!-- Portfolio Section -->
-    <section id="portfolio" class="portfolio">
-      <div class="container">
-        <div class="section-header">
-          <p class="section-subtitle">What I've Built</p>
-          <h2 class="section-title">My <span class="gradient-text">Portfolio</span></h2>
-          <p class="section-description">
-            A showcase of my recent projects and contributions to the developer community
-          </p>
-        </div>
-        
-        <div class="portfolio-grid" id="portfolioGrid">
-          <!-- Portfolio items will be loaded dynamically -->
-          <div class="loading">Loading projects...</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Contact Section -->
-    <section id="contact" class="contact">
-      <div class="container">
-        <div class="section-header">
-          <p class="section-subtitle">How can you communicate?</p>
-          <h2 class="section-title">Contact <span class="gradient-text">Me</span></h2>
-          <p class="section-description">
-            Let's discuss your next project or just say hello. I'm always open to new opportunities and interesting conversations.
-          </p>
-        </div>
-        
-        <div class="contact-grid">
-          <div class="contact-info">
-            <h3 class="contact-title">Get in Touch</h3>
-            <p class="contact-text">
-              I'm currently available for freelance work and full-time opportunities. 
-              Feel free to reach out if you have a project in mind or just want to connect.
+          <div class="prose">
+            <p>
+              I started freelancing in 2023, building websites for small businesses, and quickly moved into systems: clinic, rental
+              and tour management, then hotel booking, payroll integrations and a training portal for the Technical University of
+              Mombasa, where I earned my BSc in Computer Science.
             </p>
-            
-            <div class="contact-items">
-              <div class="contact-item">
-                <div class="contact-icon">
-                  <i class="fas fa-map-marker-alt"></i>
-                </div>
-                <div class="contact-details">
-                  <p class="contact-label">Location</p>
-                  <p class="contact-value">Mombasa, Kenya</p>
-                </div>
-              </div>
-              
-              <div class="contact-item">
-                <div class="contact-icon">
-                  <i class="fas fa-envelope"></i>
-                </div>
-                <div class="contact-details">
-                  <p class="contact-label">Email</p>
-                  <a href="mailto:theurij113@gmail.com" class="contact-value">theurij113@gmail.com</a>
-                </div>
-              </div>
-              
-              <div class="contact-item">
-                <div class="contact-icon">
-                  <i class="fas fa-phone"></i>
-                </div>
-                <div class="contact-details">
-                  <p class="contact-label">Phone</p>
-                  <a href="tel:+254706063617" class="contact-value">+254 7060 636 17</a>
-                </div>
-              </div>
-            </div>
-            
-            <div class="social-links">
-              <h4>Follow Me</h4>
-              <div class="social-buttons">
-                <a href="https://github.com/codetheuri" target="_blank" class="social-btn">
-                  <i class="fab fa-github"></i>
-                </a>
-                <a href="https://x.com/theurijoseph3" target="_blank" class="social-btn">
-                  <i class="fab fa-twitter"></i>
-                </a>
-              </div>
-            </div>
+            <p>
+              In 2026 I founded <a href="https://urizon.co.ke/">Urizon Software</a>, where client work and our own products feed each other.
+              Building for markets where connectivity is patchy and most payments go through mobile money taught me to design for
+              failure first: retries, idempotency, offline queues and honest error states.
+            </p>
+            <p>
+              I've worked remotely with clients from day one: written specs, async updates, small pull requests. I'm now looking
+              to bring that to a product team anywhere in the world, remote or on-site.
+            </p>
           </div>
-          
-          <div class="contact-card">
-            <div class="card-content">
-              <div class="card-icon">
-                <i class="fas fa-envelope"></i>
-              </div>
-              
-              <div class="card-text">
-                <h3 class="card-title">Let's Work Together</h3>
-                <p class="card-description">
-                  Ready to bring your ideas to life? Let's discuss your project and create something amazing together.
-                </p>
-              </div>
-              
-              <div class="card-buttons">
-                <a href="mailto:theurij113@gmail.com" class="btn btn-primary">
-                  <i class="fas fa-envelope"></i>
-                  Send Email
-                </a>
-                
-                <a href="https://github.com/codetheuri" target="_blank" class="btn btn-outline">
-                  <i class="fab fa-github"></i>
-                  View GitHub Profile
-                </a>
-              </div>
-              
-              <div class="response-time">
-                <p>Average response time: <span class="highlight">24 hours</span></p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-content">
-          <p class="footer-text">
-            © <span id="currentYear"></span> Joseph Theuri. All rights reserved.
-          </p>
-          <div class="footer-social">
-            <a href="https://github.com/codetheuri" target="_blank" class="footer-link">
-              <i class="fab fa-github"></i>
-            </a>
-            <a href="https://x.com/theurijoseph3" target="_blank" class="footer-link">
-              <i class="fab fa-twitter"></i>
-            </a>
+          <div class="facts">
+            <h3 class="subhead">Experience</h3>
+            <dl class="timeline" id="timeline"></dl>
+            <h3 class="subhead">Toolbox</h3>
+            <dl class="toolbox" id="toolbox"></dl>
           </div>
         </div>
+      </section>
+
+      <!-- Contact -->
+      <section class="section wrap contact" id="contact" aria-labelledby="contact-title">
+        <header class="section-head">
+          <p class="section-num">05</p>
+          <h2 id="contact-title">Contact</h2>
+        </header>
+        <p class="contact-lede">
+          Hiring for a remote or international role, or need a system built? Email is the fastest way to reach me, and I usually reply within a day.
+        </p>
+        <p class="contact-email">
+          <a href="mailto:theurij113@gmail.com">theurij113@gmail.com</a>
+          <button type="button" class="copy-btn" id="copyEmail" data-email="theurij113@gmail.com">Copy</button>
+        </p>
+        <figure class="overlap" aria-labelledby="overlap-cap">
+          <figcaption id="overlap-cap"><span class="subhead">Working-hours overlap</span><span class="overlap-sub">My default hours against a 9–5 day in each city, in UTC. My hours are flexible.</span></figcaption>
+          <div class="overlap-chart" id="overlap"></div>
+        </figure>
+
+        <ul class="contact-list">
+          <li><span>Phone</span><a href="tel:+254706063617">+254 706 063 617</a></li>
+          <li><span>Location</span>Mombasa, Kenya (UTC+3)</li>
+          <li><span>Open to</span>Remote work, or relocation (visa sponsorship needed)</li>
+          <li><span>Citizenship</span>Kenyan</li>
+          <li><span>Company</span><a href="https://urizon.co.ke/">urizon.co.ke</a></li>
+          <li><span>GitHub</span><a href="https://github.com/codetheuri">github.com/codetheuri</a></li>
+          <li><span>X</span><a href="https://x.com/theurijoseph3">@theurijoseph3</a></li>
+          <li><span>CV</span><a href="cv.html">View / save as PDF</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <p>© <span id="year">2026</span> Joseph Theuri</p>
+        <p>Hand-written HTML, CSS &amp; JS. <a href="https://github.com/codetheuri/codetheuri.github.io">View source</a>.</p>
       </div>
     </footer>
 
-    <!-- JavaScript -->
-    <script src="assets/js/script.js"></script>
+    <!-- Hover preview for the work index (decorative) -->
+    <div class="preview" id="preview" aria-hidden="true"><img alt="" id="previewImg" /></div>
+
+    <!-- Command menu -->
+    <dialog class="cmdk" id="cmdk" aria-label="Command menu">
+      <div class="cmdk-box">
+        <label class="visually-hidden" for="cmdkInput">Search sections, projects and actions</label>
+        <input id="cmdkInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search projects, sections, actions…"
+               role="combobox" aria-expanded="true" aria-controls="cmdkList" aria-autocomplete="list" />
+        <ul id="cmdkList" role="listbox" aria-label="Results"></ul>
+        <p class="cmdk-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></p>
+      </div>
+    </dialog>
+
+    <script src="assets/data/profile.js"></script>
+    <script src="assets/js/script.js" defer></script>
   </body>
 </html>
