@@ -14,7 +14,7 @@
     <meta property="og:type" content="profile" />
     <meta property="og:site_name" content="Joseph Theuri" />
     <meta property="og:title" content="Joseph Theuri — Backend &amp; Full-Stack Software Engineer" />
-    <meta property="og:description" content="Software that keeps working when the network, the payment provider or the hardware doesn't. Open to remote and international roles." />
+    <meta property="og:description" content="Software that keeps working when things break. Open to remote and international roles." />
     <meta property="og:url" content="https://codetheuri.github.io/" />
     <meta property="og:image" content="https://codetheuri.github.io/assets/imgs/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -89,14 +89,12 @@
     <main id="main">
       <!-- Intro -->
       <section class="intro wrap" id="top" aria-labelledby="intro-title">
+        <div class="intro-head">
+          <div id="netStatus" role="status"></div>
+          <h1 id="intro-title">I build software that <em>keeps working</em> when things break.</h1>
+        </div>
+
         <div class="intro-text">
-          <p class="eyebrow" id="netEyebrow" aria-live="polite">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="netEyebrowText">Open to remote &amp; international roles</span>
-          </p>
-          <h1 id="intro-title">
-            I build software that <em>keeps working</em> when the network, the payment provider or the hardware doesn't.
-          </h1>
           <p class="lede">
             I'm Joseph Theuri, a backend-leaning full-stack engineer. I design offline-first apps that sync safely, payment and
             government-API integrations, device data pipelines, and Go and PHP services with clean, documented contracts.
@@ -111,21 +109,40 @@
         </div>
 
         <figure class="api" id="api" aria-labelledby="api-cap">
-          <figcaption class="visually-hidden" id="api-cap">A small API client. Pick an endpoint to see my profile, live projects or availability as JSON.</figcaption>
-          <div class="api-tabs" role="tablist" aria-label="Endpoints">
-            <button type="button" role="tab" id="apiTab-joseph" aria-controls="apiBody" aria-selected="true" data-ep="joseph">/joseph</button>
-            <button type="button" role="tab" id="apiTab-projects" aria-controls="apiBody" aria-selected="false" tabindex="-1" data-ep="projects">/projects</button>
-            <button type="button" role="tab" id="apiTab-availability" aria-controls="apiBody" aria-selected="false" tabindex="-1" data-ep="availability">/availability</button>
-          </div>
-          <div class="api-req">
-            <span class="api-method" id="apiMethod">GET</span>
-            <span class="api-path" id="apiPath">/v1/joseph</span>
-            <span class="api-status" id="apiStatus" aria-live="polite"></span>
-          </div>
-          <div class="api-body" id="apiBody" role="tabpanel" aria-labelledby="apiTab-joseph" tabindex="0"><noscript><pre>{ "name": "Joseph Theuri", "email": "theurij113@gmail.com" }</pre></noscript></div>
-          <div class="api-foot">
-            <span class="api-meta" id="apiMeta">application/json</span>
-            <button type="button" class="api-hire" id="apiHire"><span>POST</span> /hire →</button>
+          <figcaption class="visually-hidden" id="api-cap">A small API client for my profile. Pick an endpoint or type a path to get a JSON response.</figcaption>
+          <nav class="api-nav" aria-label="Endpoints">
+            <p class="api-nav-title" aria-hidden="true">Endpoints</p>
+            <ul>
+              <li><button type="button" data-route="/v1/joseph" data-key="joseph"><span class="m">GET</span>/joseph</button></li>
+              <li><button type="button" data-route="/v1/projects?in_use=true" data-key="projects"><span class="m">GET</span>/projects</button></li>
+              <li><button type="button" data-route="/v1/projects/salio" data-key="project"><span class="m">GET</span>/projects/:id</button></li>
+              <li><button type="button" data-route="/v1/stack" data-key="stack"><span class="m">GET</span>/stack</button></li>
+              <li><button type="button" data-route="/v1/availability" data-key="availability"><span class="m">GET</span>/availability</button></li>
+            </ul>
+            <p class="api-nav-tip">Type any path, or click a <span>/v1</span> link in a response to follow it.</p>
+          </nav>
+          <div class="api-main">
+            <form class="api-req" id="apiForm" autocomplete="off">
+              <button type="button" class="api-hist" id="apiBack" aria-label="Back" title="Back" disabled>&larr;</button>
+              <button type="button" class="api-hist" id="apiFwd" aria-label="Forward" title="Forward" disabled>&rarr;</button>
+              <select class="api-method" id="apiMethod" aria-label="Method">
+                <option>GET</option>
+                <option>POST</option>
+              </select>
+              <input class="api-url" id="apiPath" type="text" value="/v1/joseph" aria-label="Request path" spellcheck="false" autocapitalize="off" autocorrect="off" list="apiRoutes" />
+              <datalist id="apiRoutes"></datalist>
+              <button type="submit" class="api-send">Send</button>
+            </form>
+            <div class="api-res-head">
+              <span class="api-status" id="apiStatus" aria-live="polite"></span>
+              <span class="api-meta" id="apiMeta">application/json</span>
+              <button type="button" class="api-copy" id="apiCopy">Copy</button>
+            </div>
+            <div class="api-body" id="apiBody" role="region" aria-label="Response body" tabindex="0"><noscript><pre>{ "name": "Joseph Theuri", "email": "theurij113@gmail.com" }</pre></noscript></div>
+            <div class="api-foot">
+              <span class="api-hint">Try <a href="#api" data-route="/v1/projects/dairygo">/v1/projects/dairygo</a></span>
+              <button type="button" class="api-hire" id="apiHire"><span>POST</span> /hire &rarr;</button>
+            </div>
           </div>
         </figure>
 
@@ -388,7 +405,7 @@
           <button type="button" class="copy-btn" id="copyEmail" data-email="theurij113@gmail.com">Copy</button>
         </p>
         <figure class="overlap" aria-labelledby="overlap-cap">
-          <figcaption id="overlap-cap"><span class="subhead">Working-hours overlap</span><span class="overlap-sub">My default hours against a 9–5 day in each city, in UTC. My hours are flexible.</span></figcaption>
+          <figcaption id="overlap-cap"><span class="subhead">Working hours, live</span><span class="overlap-sub">My default hours against a 9–5 day in each city, on Mombasa time. Drag across the chart or press play. My hours are flexible.</span></figcaption>
           <div class="overlap-chart" id="overlap"></div>
         </figure>
 
@@ -427,6 +444,7 @@
     </dialog>
 
     <script src="assets/data/profile.js"></script>
+    <script src="assets/data/land.js" defer></script>
     <script src="assets/js/script.js" defer></script>
     <script src="assets/js/demo.js" defer></script>
   </body>

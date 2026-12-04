@@ -386,7 +386,15 @@
   }
 
 
-  /* ---------- Timezone overlap chart ---------- */
+  /* ---------- Working hours: live map + overlap chart ---------- */
+
+  var CITIES = [
+    { name: "London", code: "LDN", tz: "Europe/London", lat: 51.51, lon: -0.13, side: "l" },
+    { name: "Berlin", code: "BER", tz: "Europe/Berlin", lat: 52.52, lon: 13.4, side: "r" },
+    { name: "Dubai", code: "DXB", tz: "Asia/Dubai", lat: 25.2, lon: 55.27, side: "r", narrowSide: "t" },
+    { name: "New York", code: "NYC", tz: "America/New_York", lat: 40.71, lon: -74.01, side: "l" }
+  ];
+  var HOME = { name: "Mombasa", code: "MBA", lat: -4.04, lon: 39.67, side: "b" };
 
   function tzOffsetHours(tz) {
     try {
@@ -401,7 +409,7 @@
     }
   }
 
-  // Convert a local [start, end) window to UTC segments within [0, 24)
+  // Convert a local [start, end) window to segments within [0, 24) of another clock, `offset` hours behind it
   function toUtcSegments(start, end, offset) {
     var s = (((start - offset) % 24) + 24) % 24;
     var len = end - start;
@@ -426,58 +434,391 @@
     return "UTC" + sign + hh + (mm ? ":" + String(mm).padStart(2, "0") : "");
   }
 
+  function fmtMin(min) {
+    var m = ((Math.round(min) % 1440) + 1440) % 1440;
+    return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  }
+
+  function listJoin(names) {
+    if (names.length < 2) return names.join("");
+    return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  }
+
+  // Where the sun is overhead at a given moment. Low-precision almanac formula, good to a fraction of a degree.
+  function subsolar(date) {
+    var rad = Math.PI / 180;
+    var d = date.getTime() / 86400000 - 10957.5; // days since 2000-01-01 12:00 UTC
+    var g = (357.529 + 0.98560028 * d) * rad;
+    var L = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+    var e = (23.439 - 0.00000036 * d) * rad;
+    var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / rad / 15;
+    var gmst = 18.697374558 + 24.06570982441908 * d;
+    var lon = (((ra - gmst) * 15) % 360 + 540) % 360 - 180;
+    return { lat: Math.asin(Math.sin(e) * Math.sin(L)) / rad, lon: lon };
+  }
+
   function initOverlap() {
     var mount = document.getElementById("overlap");
     if (!mount) return;
+    var SVGNS = "http://www.w3.org/2000/svg";
+    var W = 360, H = 138, TOP_LAT = 80; // equirectangular: x = lon + 180, y = 80 - lat
+    var rad = Math.PI / 180;
+
+    function s(tag, attrs, children) {
+      var node = document.createElementNS(SVGNS, tag);
+      for (var k in attrs || {}) node.setAttribute(k, attrs[k]);
+      (children || []).forEach(function (c) { node.appendChild(c); });
+      return node;
+    }
+    function px(lon) { return lon + 180; }
+    function py(lat) { return TOP_LAT - lat; }
+
     var myTz = P.timezone || "Africa/Nairobi";
-    var myOffset = tzOffsetHours(myTz);
-    if (myOffset == null) myOffset = 3;
+    var myOff = tzOffsetHours(myTz);
+    if (myOff == null) myOff = 3;
     var myHours = P.workHours || [8, 18];
-    var mine = toUtcSegments(myHours[0], myHours[1], myOffset);
+    var cities = CITIES.map(function (c) {
+      var off = tzOffsetHours(c.tz);
+      return off == null ? null : Object.assign({ off: off }, c);
+    }).filter(Boolean);
 
-    var cities = [
-      { name: "London", tz: "Europe/London" },
-      { name: "Berlin", tz: "Europe/Berlin" },
-      { name: "Dubai", tz: "Asia/Dubai" },
-      { name: "New York", tz: "America/New_York" }
-    ];
+    /* --- clock: everything runs on minutes since midnight in Mombasa, today --- */
 
-    var now = new Date();
-    var nowUtc = now.getUTCHours() + now.getUTCMinutes() / 60;
+    function homeParts(date) {
+      var o = {};
+      new Intl.DateTimeFormat("en-GB", { timeZone: myTz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" })
+        .formatToParts(date).forEach(function (p) { o[p.type] = parseInt(p.value, 10); });
+      return o;
+    }
+    function nowMinutes() {
+      var p = homeParts(new Date());
+      return p.hour * 60 + p.minute;
+    }
+    function dateAt(min) {
+      var p = homeParts(new Date());
+      return new Date(Date.UTC(p.year, p.month - 1, p.day) - myOff * 3600000 + min * 60000);
+    }
+    function cityMinutes(c, min) { return min + (c.off - myOff) * 60; }
+    function inMyHours(min) { var m = ((min % 1440) + 1440) % 1440; return m >= myHours[0] * 60 && m < myHours[1] * 60; }
+    function inOffice(c, min) { var m = ((cityMinutes(c, min) % 1440) + 1440) % 1440; return m >= 540 && m < 1020; }
 
+    /* --- map --- */
+
+    var land = window.LAND_DOTS;
+    var dots = [];
+    if (land) {
+      land.rows.forEach(function (hex, r) {
+        var lat = land.top - r * land.step;
+        for (var i = 0; i < hex.length; i++) {
+          var nib = parseInt(hex[i], 16);
+          for (var j = 0; j < 4; j++) {
+            if (!(nib & (8 >> j))) continue;
+            var lon = -180 + (i * 4 + j) * land.step + (r % 2 ? 2 : 1);
+            dots.push({ d: "M" + px(lon) + " " + py(lat) + "h0", lon: lon * rad, sl: Math.sin(lat * rad), cl: Math.cos(lat * rad) });
+          }
+        }
+      });
+    }
+
+    var nightShade = s("path", { class: "wm-night" });
+    var dotPaths = { night: s("path", { class: "wm-dots wm-dots--night" }), dusk: s("path", { class: "wm-dots wm-dots--dusk" }), day: s("path", { class: "wm-dots wm-dots--day" }) };
+    var hx = px(HOME.lon), hy = py(HOME.lat);
+    var packets = [];
+
+    var arcs = cities.map(function (c, i) {
+      var cx = px(c.lon), cy = py(c.lat);
+      var dist = Math.hypot(cx - hx, cy - hy);
+      var d = "M" + hx + " " + hy + "Q" + ((hx + cx) / 2).toFixed(1) + " " + ((hy + cy) / 2 - dist * 0.32).toFixed(1) + " " + cx + " " + cy;
+      var id = "wm-arc-" + i;
+      var g = s("g", { class: "wm-link" }, [s("path", { class: "wm-arc", id: id, d: d })]);
+      if (!reducedMotion.matches && "SVGAnimateMotionElement" in window) {
+        // a request out and its reply back, offset by half a cycle
+        [["0;1", "0s"], ["1;0", "1.4s"]].forEach(function (k) {
+          var mp = s("mpath", { href: "#" + id });
+          var anim = s("animateMotion", { dur: "2.8s", begin: k[1], repeatCount: "indefinite", keyPoints: k[0], keyTimes: "0;1", calcMode: "linear" }, [mp]);
+          var dot = s("circle", { class: "wm-packet" + (k[0] === "1;0" ? " wm-packet--ack" : ""), r: "1.2" }, [anim]);
+          packets.push(dot);
+          g.appendChild(dot);
+        });
+      }
+      return g;
+    });
+
+    var svg = s("svg", { viewBox: "0 0 " + W + " " + H, "aria-hidden": "true", focusable: "false" },
+      [nightShade, dotPaths.night, dotPaths.dusk, dotPaths.day, s("g", {}, arcs)]);
+
+    function pin(place, extra) {
+      var t = h("span", { class: "wm-t" });
+      var el = h("span", {
+        class: "wm-pin wm-pin--" + place.side + (extra || "")
+      }, [
+        h("i"),
+        h("span", { class: "wm-tag" }, [h("b", { class: "wm-full", text: place.name }), h("b", { class: "wm-short", text: place.code }), " ", t])
+      ]);
+      return { el: el, t: t, place: place };
+    }
+    var homePin = pin(HOME, " wm-pin--home");
+    var cityPins = cities.map(function (c) { return pin(c); });
+
+    var map = h("div", { class: "wmap" }, [svg].concat(cityPins.map(function (p) { return p.el; }), [homePin.el]));
+    var legend = h("p", { class: "wm-legend", "aria-hidden": "true" }, [
+      h("span", null, [h("i", { class: "is-on" }), "At work"]),
+      h("span", null, [h("i"), "Off hours"]),
+      h("span", null, [h("i", { class: "is-night" }), "Night"]),
+      h("span", null, [h("i", { class: "is-arc" }), "Working hours overlap"])
+    ]);
+
+    function drawSky(date) {
+      var sun = subsolar(date);
+      var sd = Math.sin(sun.lat * rad), cd = Math.cos(sun.lat * rad), sl = sun.lon * rad;
+      var out = { night: [], dusk: [], day: [] };
+      for (var i = 0; i < dots.length; i++) {
+        var p = dots[i];
+        var alt = p.sl * sd + p.cl * cd * Math.cos(p.lon - sl); // sine of the sun's altitude
+        (alt > 0.04 ? out.day : alt > -0.14 ? out.dusk : out.night).push(p.d);
+      }
+      dotPaths.night.setAttribute("d", out.night.join(""));
+      dotPaths.dusk.setAttribute("d", out.dusk.join(""));
+      dotPaths.day.setAttribute("d", out.day.join(""));
+
+      // terminator: where the sun's altitude is zero, closed off towards the pole in darkness
+      var dec = Math.abs(sun.lat) < 0.3 ? (sun.lat < 0 ? -0.3 : 0.3) : sun.lat;
+      var tanDec = Math.tan(dec * rad);
+      var d = "";
+      for (var lon = -180; lon <= 180; lon += 3) {
+        var lat = Math.atan(-Math.cos((lon - sun.lon) * rad) / tanDec) / rad;
+        d += (lon === -180 ? "M" : "L") + px(lon) + " " + py(lat).toFixed(1);
+      }
+      var edge = dec > 0 ? H : 0;
+      nightShade.setAttribute("d", d + "L" + W + " " + edge + "L0 " + edge + "Z");
+    }
+
+    // Phones get a closer crop (New York to Asia) so the dots and pins stay readable
+    var FULL = [0, 0, W, H], NARROW = [62, 8, 210, 112];
+    var view = null;
+    function layout() {
+      var w = map.clientWidth;
+      var v = w && w < 560 ? NARROW : FULL;
+      if (v !== view) {
+        view = v;
+        svg.setAttribute("viewBox", v.join(" "));
+        map.style.aspectRatio = v[2] + " / " + v[3];
+        cityPins.concat([homePin]).forEach(function (p) {
+          var side = v === NARROW && p.place.narrowSide || p.place.side;
+          p.el.classList.remove("wm-pin--l", "wm-pin--r", "wm-pin--t", "wm-pin--b");
+          p.el.classList.add("wm-pin--" + side);
+          p.el.style.left = ((px(p.place.lon) - v[0]) / v[2] * 100).toFixed(2) + "%";
+          p.el.style.top = ((py(p.place.lat) - v[1]) / v[3] * 100).toFixed(2) + "%";
+        });
+      }
+      var k = svg.getBoundingClientRect().width / view[2];
+      if (k) packets.forEach(function (p) { p.setAttribute("r", (2.4 / k).toFixed(2)); });
+    }
+
+    /* --- overlap chart, on Mombasa time --- */
+
+    var mine = [[myHours[0], myHours[1]]];
     function track(segs, cls) {
       var t = h("div", { class: "ov-track" });
       for (var i = 6; i < 24; i += 6) t.appendChild(h("span", { class: "ov-grid", style: "left:" + (i / 24) * 100 + "%" }));
       segs.forEach(function (sg) {
         t.appendChild(h("span", { class: "ov-bar " + cls, style: "left:" + (sg[0] / 24) * 100 + "%;width:" + ((sg[1] - sg[0]) / 24) * 100 + "%" }));
       });
-      t.appendChild(h("span", { class: "ov-now", style: "left:" + (nowUtc / 24) * 100 + "%" }));
       return t;
     }
+    function hh(n) { return String(n).padStart(2, "0") + ":00"; }
 
-    function pad(n) { return String(n).padStart(2, "0") + ":00"; }
-
-    mount.appendChild(h("div", { class: "ov-row ov-row--me" }, [
-      h("p", { class: "ov-label" }, [h("strong", { text: "Me · Mombasa" }), h("span", { text: fmtOffset(myOffset) })]),
+    var rows = [h("div", { class: "ov-row ov-row--me" }, [
+      h("p", { class: "ov-label" }, [h("strong", { text: "Me · Mombasa" }), h("span", { text: fmtOffset(myOff) })]),
       track(mine, "ov-bar--me"),
-      h("p", { class: "ov-value", text: pad(myHours[0]) + "–" + pad(myHours[1]) })
-    ]));
-
+      h("p", { class: "ov-value", text: hh(myHours[0]) + "–" + hh(myHours[1]) })
+    ])];
     cities.forEach(function (c) {
-      var off = tzOffsetHours(c.tz);
-      if (off == null) return;
-      var segs = toUtcSegments(9, 17, off);
+      var segs = toUtcSegments(9, 17, c.off - myOff);
       var ov = overlapHours(mine, segs);
-      mount.appendChild(h("div", { class: "ov-row" }, [
-        h("p", { class: "ov-label" }, [h("strong", { text: c.name }), h("span", { text: fmtOffset(off) })]),
+      rows.push(h("div", { class: "ov-row" }, [
+        h("p", { class: "ov-label" }, [h("strong", { text: c.name }), h("span", { text: fmtOffset(c.off) })]),
         track(segs, ""),
         h("p", { class: "ov-value" }, [h("strong", { text: (Math.round(ov * 2) / 2) + " h" }), " overlap"])
       ]));
     });
-
-    mount.appendChild(h("div", { class: "ov-axis", "aria-hidden": "true" }, [
-      h("span", { text: "00:00 UTC" }), h("span", { text: "06" }), h("span", { text: "12" }), h("span", { text: "18" }), h("span", { text: "24" })
+    rows.push(h("div", { class: "ov-axis", "aria-hidden": "true" }, [
+      h("span", { class: "ov-axis-name", text: "Mombasa time" }),
+      h("div", { class: "ov-ticks" }, ["00", "06", "12", "18", "24"].map(function (t) { return h("span", null, [t, h("span", { class: "ov-min", text: ":00" })]); }))
     ]));
+
+    var cursorTime = h("span", { class: "ov-cursor-time" });
+    var cursor = h("span", { class: "ov-cursor", "aria-hidden": "true" }, [cursorTime]);
+    var scrub = h("div", {
+      class: "ov-scrub", role: "slider", tabindex: "0",
+      "aria-label": "Time of day in Mombasa", "aria-valuemin": "0", "aria-valuemax": "1439"
+    }, [cursor]);
+    var body = h("div", { class: "ov-body" }, rows.concat([scrub]));
+
+    var playBtn = h("button", { type: "button", class: "chip ov-play", "aria-pressed": "false" }, [h("span", { class: "ov-play-icon", "aria-hidden": "true" }), h("span", { class: "ov-play-text", text: "Play the day" })]);
+    var nowBtn = h("button", { type: "button", class: "chip", text: "Back to now", hidden: "" });
+    var readout = h("p", { class: "ov-readout" });
+
+    mount.appendChild(map);
+    mount.appendChild(legend);
+    mount.appendChild(body);
+    mount.appendChild(h("div", { class: "ov-controls" }, [playBtn, nowBtn, readout]));
+
+    /* --- state --- */
+
+    var minutes = nowMinutes();
+    var live = true;
+    var timer = null; // { raf: id } or { timeout: id } while the clock is animating
+
+    function describe(min) {
+      var at = fmtMin(min) + " in Mombasa";
+      var on = cities.filter(function (c) { return inOffice(c, min); }).map(function (c) { return c.name; });
+      if (!inMyHours(min)) return at + ". Outside my usual hours" + (on.length ? ", while " + listJoin(on) + (on.length > 1 ? " are" : " is") + " at work." : ".");
+      if (!on.length) return at + ". I'm at work; none of these cities are yet.";
+      return at + ". I'm at work, overlapping with " + listJoin(on) + ".";
+    }
+
+    function render(min) {
+      minutes = ((min % 1440) + 1440) % 1440;
+      drawSky(dateAt(minutes));
+      var meOn = inMyHours(minutes);
+      homePin.t.textContent = fmtMin(minutes);
+      homePin.el.classList.toggle("is-on", meOn);
+      cities.forEach(function (c, i) {
+        var on = inOffice(c, minutes);
+        cityPins[i].t.textContent = fmtMin(cityMinutes(c, minutes));
+        cityPins[i].el.classList.toggle("is-on", on);
+        arcs[i].classList.toggle("is-on", on && meOn);
+      });
+      var pct = (minutes / 1440) * 100;
+      cursor.style.left = pct + "%";
+      cursorTime.textContent = fmtMin(minutes);
+      var text = describe(minutes);
+      scrub.setAttribute("aria-valuenow", String(Math.round(minutes)));
+      scrub.setAttribute("aria-valuetext", text);
+      readout.textContent = "";
+      if (live) readout.appendChild(h("span", { class: "ov-live", text: "Live" }));
+      readout.appendChild(document.createTextNode(text));
+      nowBtn.hidden = live;
+    }
+
+    function stopAnim() {
+      if (timer) timer.raf ? cancelAnimationFrame(timer.raf) : clearTimeout(timer.timeout);
+      timer = null;
+      playBtn.setAttribute("aria-pressed", "false");
+      playBtn.classList.remove("is-playing");
+      playBtn.querySelector(".ov-play-text").textContent = "Play the day";
+    }
+
+    function goLive() {
+      stopAnim();
+      live = true;
+      render(nowMinutes());
+    }
+
+    function userSet(min) {
+      stopAnim();
+      live = false;
+      render(Math.round(min / 5) * 5);
+    }
+
+    // Animate the clock from `from` to `to` minutes over `ms`
+    function sweep(from, to, ms, ease, done) {
+      stopAnim();
+      var t0 = null;
+      function frame(t) {
+        if (t0 == null) t0 = t; // time from the first frame, not from the click
+        var k = Math.min(1, (t - t0) / ms);
+        render(from + (to - from) * ease(k));
+        if (k < 1) timer = { raf: requestAnimationFrame(frame) };
+        else { timer = null; if (done) done(); }
+      }
+      timer = { raf: requestAnimationFrame(frame) };
+    }
+
+    function play() {
+      if (playBtn.classList.contains("is-playing")) { stopAnim(); return; }
+      var wasLive = live;
+      var from = minutes;
+      function finish() { if (wasLive) goLive(); else stopAnim(); }
+      if (reducedMotion.matches) {
+        // step through the day half an hour at a time instead of a continuous sweep
+        stopAnim();
+        var step = 0;
+        var tick = function () {
+          step++;
+          render(from + step * 30);
+          if (step < 48) timer = { timeout: setTimeout(tick, 220) };
+          else { timer = null; finish(); }
+        };
+        timer = { timeout: setTimeout(tick, 220) };
+      } else {
+        sweep(from, from + 1440, 9000, function (k) { return k; }, finish);
+      }
+      live = false;
+      playBtn.setAttribute("aria-pressed", "true");
+      playBtn.classList.add("is-playing");
+      playBtn.querySelector(".ov-play-text").textContent = "Pause";
+    }
+
+    /* --- input --- */
+
+    function fromPointer(e) {
+      var r = scrub.getBoundingClientRect();
+      return Math.max(0, Math.min(1439, ((e.clientX - r.left) / r.width) * 1440));
+    }
+    scrub.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      scrub.setPointerCapture(e.pointerId);
+      scrub.classList.add("is-dragging");
+      userSet(fromPointer(e));
+    });
+    scrub.addEventListener("pointermove", function (e) {
+      if (scrub.hasPointerCapture && scrub.hasPointerCapture(e.pointerId)) userSet(fromPointer(e));
+    });
+    function endDrag() { scrub.classList.remove("is-dragging"); }
+    scrub.addEventListener("pointerup", endDrag);
+    scrub.addEventListener("pointercancel", endDrag);
+    scrub.addEventListener("keydown", function (e) {
+      var steps = { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15, PageUp: 60, PageDown: -60 };
+      var next;
+      if (e.key in steps) next = minutes + steps[e.key];
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = 1435;
+      else return;
+      e.preventDefault();
+      userSet(Math.max(0, Math.min(1435, next)));
+    });
+    playBtn.addEventListener("click", play);
+    nowBtn.addEventListener("click", goLive);
+
+    layout();
+    render(minutes);
+    var resizeTimer;
+    window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
+
+    // Follow the real clock while live, and only spend effort while the map is on screen
+    var visible = false, introduced = false;
+    setInterval(function () { if (live && visible && !timer) render(nowMinutes()); }, 20000);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        if (svg.pauseAnimations) visible ? svg.unpauseAnimations() : svg.pauseAnimations();
+        if (visible && !introduced) {
+          introduced = true;
+          layout();
+          // first look: let the last twelve hours of daylight sweep across, ending on now
+          if (!reducedMotion.matches && live) {
+            var now = nowMinutes();
+            sweep(now - 720, now, 2600, function (k) { return 1 - Math.pow(1 - k, 3); }, function () { if (live) render(nowMinutes()); });
+          }
+        } else if (visible && live && !timer) {
+          render(nowMinutes());
+        }
+      }, { threshold: 0.3 }).observe(map);
+    } else {
+      visible = true;
+    }
   }
 
   /* ---------- Command menu ---------- */
@@ -641,7 +982,7 @@
   /* ---------- Hero: the portfolio as an API ---------- */
 
   // A tiny JSON renderer. Values can be plain JSON or link(text, href), which renders as a clickable string.
-  function link(text, href) { return { __link: href, text: text }; }
+  function link(text, href) { return { __link: href || text, text: text }; }
 
   function jsonLines(value, maxChars) {
     var lines = [];
@@ -709,29 +1050,87 @@
     } catch (e) { return null; }
   }
 
-  function apiResponses() {
-    var langs = (P.skills.filter(function (s) { return s.group === "Languages"; })[0] || { items: [] }).items;
+  // Edit distance, for "did you mean" on unknown routes
+  function editDistance(a, b) {
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  function visitorTimezone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; }
+  }
+
+  /* A small router over profile.js: route("GET", "/v1/projects?limit=2") -> { code, status, path, key, body } */
+  function apiRoute(method, raw) {
+    method = (method || "GET").toUpperCase();
+    var path = String(raw || "").trim();
+    if (/^https?:\/\//i.test(path)) {
+      try { var u = new URL(path); path = u.pathname + u.search; } catch (e) { /* keep as typed */ }
+    }
+    if (path.charAt(0) !== "/") path = "/" + path;
+    var qi = path.indexOf("?");
+    var pathname = (qi < 0 ? path : path.slice(0, qi)).replace(/\/+$/, "") || "/";
+    var q = {};
+    (qi < 0 ? "" : path.slice(qi + 1)).split("&").forEach(function (kv) {
+      if (!kv) return;
+      var i = kv.indexOf("=");
+      try { q[decodeURIComponent(i < 0 ? kv : kv.slice(0, i))] = decodeURIComponent(i < 0 ? "" : kv.slice(i + 1)); } catch (e) { /* ignore bad escapes */ }
+    });
+    // be forgiving: "/joseph" means "/v1/joseph"
+    if (!/^\/v1(\/|$)/.test(pathname)) pathname = "/v1" + (pathname === "/" ? "" : pathname);
+    var parts = pathname.split("/").slice(2).map(function (p) { return p.toLowerCase(); });
+    var search = qi < 0 ? "" : path.slice(qi);
+
+    function res(code, status, key, body) { return { code: code, status: code + " " + status, key: key, method: method, path: pathname + search, body: body }; }
+    function only(allowed, key, fn) {
+      if (method !== allowed) {
+        return res(405, "Method Not Allowed", key, {
+          error: "method_not_allowed",
+          message: method + " isn't supported on " + pathname + ".",
+          allow: [allowed]
+        });
+      }
+      return fn();
+    }
+
     var hours = P.workHours || [8, 18];
     var myOffset = tzOffsetHours(P.timezone || "Africa/Nairobi");
     if (myOffset == null) myOffset = 3;
     var mine = toUtcSegments(hours[0], hours[1], myOffset);
-    var overlap = {};
-    [["London", "Europe/London"], ["Berlin", "Europe/Berlin"], ["Dubai", "Asia/Dubai"], ["New York", "America/New_York"]].forEach(function (c) {
-      var off = tzOffsetHours(c[1]);
-      if (off != null) overlap[c[0]] = overlapHours(mine, toUtcSegments(9, 17, off)) + "h";
-    });
     function pad2(n) { return String(n).padStart(2, "0") + ":00"; }
-
-    // Products and systems that real people use today
-    var inUse = P.work.filter(function (w) {
+    function metricsOf(w, into) {
+      (w.metrics || []).forEach(function (m) { into[snake(m.label)] = /^\d+$/.test(m.value) ? Number(m.value) : m.value; });
+      return into;
+    }
+    function inUse(w) {
       return (w.category === "product" || w.category === "system") && w.slug !== "urizon" &&
         !/development|prototype|open source/i.test(w.status || "");
-    });
+    }
+    var CATS = ["product", "system", "website", "open-source"];
+    var langs = (P.skills.filter(function (s) { return s.group === "Languages"; })[0] || { items: [] }).items;
 
-    return {
-      joseph: {
-        path: "/v1/joseph",
-        body: {
+    if (!parts.length) {
+      return only("GET", "index", function () {
+        return res(200, "OK", "index", {
+          name: P.name + " API",
+          version: "v1",
+          routes: [link("/v1/joseph"), link("/v1/projects"), link("/v1/projects/{id}", "/v1/projects/salio"), link("/v1/stack"), link("/v1/availability"), "POST /v1/hire"],
+          docs: "Every response is generated from the same data file as my CV."
+        });
+      });
+    }
+
+    if (parts[0] === "joseph" && parts.length === 1) {
+      return only("GET", "joseph", function () {
+        return res(200, "OK", "joseph", {
           name: P.name,
           role: P.headline,
           founder_of: link("Urizon Software", "https://urizon.co.ke/"),
@@ -740,144 +1139,278 @@
           based: P.location,
           local_time: (localTime() || "") + " " + (P.utcOffsetLabel || ""),
           open_to: P.openTo,
-          links: { cv: link("/cv.html", "cv.html"), github: link("github.com/codetheuri", "https://github.com/codetheuri") }
+          links: {
+            projects: link("/v1/projects?in_use=true"),
+            stack: link("/v1/stack"),
+            availability: link("/v1/availability"),
+            cv: link("/cv.html", "cv.html"),
+            github: link("github.com/codetheuri", "https://github.com/codetheuri")
+          }
+        });
+      });
+    }
+
+    if (parts[0] === "projects" && parts.length === 1) {
+      return only("GET", "projects", function () {
+        if (q.category && CATS.indexOf(q.category) < 0) {
+          return res(400, "Bad Request", "projects", { error: "invalid_category", message: "Unknown category \"" + q.category + "\".", allowed: CATS });
         }
-      },
-      projects: {
-        path: "/v1/projects?in_use=true&limit=4",
-        body: {
-          count: inUse.length,
-          data: inUse.slice(0, 4).map(function (w) {
-            var href = w.url || w.repo;
-            var o = { name: href ? link(w.name, href) : w.name, status: w.status };
-            (w.metrics || []).forEach(function (m) { o[snake(m.label)] = /^\d+$/.test(m.value) ? Number(m.value) : m.value; });
-            if (!w.metrics) o.client = w.client;
-            return o;
-          }),
-          all_work: link("#work", "#work")
+        var items = P.work.filter(function (w) {
+          return (q.in_use !== "true" || inUse(w)) && (!q.category || w.category === q.category);
+        });
+        var limit = Math.max(1, Math.min(10, parseInt(q.limit, 10) || 4));
+        var offset = Math.max(0, parseInt(q.offset, 10) || 0);
+        function pageLink(o) {
+          var parts = [];
+          if (q.in_use === "true") parts.push("in_use=true");
+          if (q.category) parts.push("category=" + encodeURIComponent(q.category));
+          if (q.limit) parts.push("limit=" + limit);
+          if (o) parts.push("offset=" + o);
+          return link("/v1/projects" + (parts.length ? "?" + parts.join("&") : ""));
         }
-      },
-      availability: {
-        path: "/v1/availability",
-        body: {
+        var body = {
+          count: items.length,
+          data: items.slice(offset, offset + limit).map(function (w) {
+            return Object.assign(metricsOf(w, { id: w.slug, name: w.name, status: w.status }), { href: link("/v1/projects/" + w.slug) });
+          })
+        };
+        if (offset + limit < items.length) body.next = pageLink(offset + limit);
+        if (offset > 0) body.prev = pageLink(Math.max(0, offset - limit));
+        body.filters = { in_use: "true", category: CATS.join(" | "), limit: "1–10", offset: "number" };
+        return res(200, "OK", "projects", body);
+      });
+    }
+
+    if (parts[0] === "projects" && parts.length === 2) {
+      return only("GET", "project", function () {
+        var w = P.work.filter(function (x) { return x.slug === parts[1]; })[0];
+        if (!w) {
+          var near = P.work.map(function (x) { return { s: x.slug, d: editDistance(parts[1], x.slug) }; })
+            .sort(function (a, b) { return a.d - b.d; })[0];
+          var body404 = { error: "not_found", message: "No project with id \"" + parts[1] + "\"." };
+          if (near && near.d <= Math.max(2, Math.floor(parts[1].length / 3))) body404.did_you_mean = link("/v1/projects/" + near.s);
+          body404.list = link("/v1/projects");
+          return res(404, "Not Found", "project", body404);
+        }
+        var body = { id: w.slug, name: w.name, category: w.category, client: w.client, status: w.status, summary: w.cvSummary || w.summary };
+        if (w.metrics) body.metrics = metricsOf(w, {});
+        if (w.highlights || w.modules) body.features = w.highlights || w.modules;
+        if (w.stack) body.stack = w.stack;
+        if (w.url) body.url = link(hostOf(w.url), w.url);
+        if (w.repo) body.repo = link(w.repo.replace(/^https?:\/\/(www\.)?/, ""), w.repo);
+        body.all_projects = link("/v1/projects");
+        return res(200, "OK", "project", body);
+      });
+    }
+
+    if (parts[0] === "stack" && parts.length === 1) {
+      return only("GET", "stack", function () {
+        var body = {};
+        P.skills.forEach(function (s) { body[snake(s.group)] = s.items; });
+        return res(200, "OK", "stack", body);
+      });
+    }
+
+    if (parts[0] === "availability" && parts.length === 1) {
+      return only("GET", "availability", function () {
+        var overlap = {};
+        CITIES.forEach(function (c) {
+          var off = tzOffsetHours(c.tz);
+          if (off != null) overlap[c.name] = overlapHours(mine, toUtcSegments(9, 17, off)) + "h";
+        });
+        var body = {
           open_to: P.openTo,
           work_authorisation: P.workAuth,
           timezone: P.utcOffsetLabel,
           hours: pad2(hours[0]) + "–" + pad2(hours[1]) + " local",
-          overlap_9_to_5: overlap,
-          languages: P.languages,
-          email: link(P.email, "mailto:" + P.email)
-        }
-      },
-      hire: {
-        method: "POST",
-        path: "/v1/hire",
-        status: "202 Accepted",
-        body: { status: "accepted", message: "Opening your email app…", to: link(P.email, "mailto:" + P.email) }
-      }
-    };
+          overlap_9_to_5: overlap
+        };
+        // the visitor's own day, worked out from their browser's time zone
+        var vtz = visitorTimezone(), voff = vtz ? tzOffsetHours(vtz) : null;
+        if (vtz && voff != null) body.you = { timezone: vtz, overlap: overlapHours(mine, toUtcSegments(9, 17, voff)) + "h of your 9–5" };
+        body.languages = P.languages;
+        body.email = link(P.email, "mailto:" + P.email);
+        return res(200, "OK", "availability", body);
+      });
+    }
+
+    if (parts[0] === "hire" && parts.length === 1) {
+      return only("POST", "hire", function () {
+        return res(202, "Accepted", "hire", { status: "accepted", message: "Opening your email app…", to: link(P.email, "mailto:" + P.email) });
+      });
+    }
+
+    var known = ["/v1/joseph", "/v1/projects", "/v1/stack", "/v1/availability", "/v1/hire"].concat(P.work.map(function (w) { return "/v1/projects/" + w.slug; }));
+    var best = known.map(function (k) { return { k: k, d: editDistance(pathname.toLowerCase(), k) }; }).sort(function (a, b) { return a.d - b.d; })[0];
+    var body = { error: "not_found", message: "No route for " + method + " " + pathname + "." };
+    if (best && best.d <= Math.max(2, Math.floor(pathname.length / 4))) body.did_you_mean = link(best.k);
+    body.routes = link("/v1");
+    return res(404, "Not Found", null, body);
+  }
+
+  function apiRoutesList() {
+    return ["/v1", "/v1/joseph", "/v1/projects", "/v1/projects?in_use=true", "/v1/projects?category=product", "/v1/projects?category=system",
+      "/v1/projects?category=website", "/v1/projects?category=open-source", "/v1/stack", "/v1/availability", "/v1/hire"]
+      .concat(P.work.map(function (w) { return "/v1/projects/" + w.slug; }));
   }
 
   function initApi() {
     var root = document.getElementById("api");
     if (!root) return;
     var body = document.getElementById("apiBody");
-    var statusEl = document.getElementById("apiStatus");
-    var pathEl = document.getElementById("apiPath");
+    var form = document.getElementById("apiForm");
+    var input = document.getElementById("apiPath");
     var methodEl = document.getElementById("apiMethod");
+    var statusEl = document.getElementById("apiStatus");
     var metaEl = document.getElementById("apiMeta");
-    var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    var copyBtn = document.getElementById("apiCopy");
+    var backBtn = document.getElementById("apiBack");
+    var fwdBtn = document.getElementById("apiFwd");
+    var navBtns = Array.prototype.slice.call(root.querySelectorAll(".api-nav [data-route]"));
+    var datalist = document.getElementById("apiRoutes");
     var run = 0;
+    var trail = [], at = -1; // past requests, for the back/forward buttons
+    var current = null;
+
+    apiRoutesList().forEach(function (r) { datalist.appendChild(h("option", { value: r })); });
+
+    function plain(v) { return JSON.stringify(v, function (k, x) { return x && x.__link ? x.text : x; }, 2); }
 
     function lineNode(l) {
       var row = h("div", { class: "j-line" });
       var c = h("span", { class: "j-c", style: l.pad ? "padding-left:" + l.pad + "ch" : null });
       row.appendChild(c);
       l.tokens.forEach(function (t) {
-        if (t.href) {
-          var a = h("a", { class: t.cls, href: t.href, text: t.text });
+        if (!t.href) return c.appendChild(h("span", { class: t.cls, text: t.text }));
+        var a;
+        if (t.href.indexOf("/v1") === 0) {
+          a = h("a", { class: t.cls + " j-route", href: "#api", "data-route": t.href, text: t.text });
+        } else {
+          a = h("a", { class: t.cls, href: t.href, text: t.text });
           if (/^https?:/.test(t.href)) { a.target = "_blank"; a.rel = "noopener"; }
-          c.appendChild(a);
-        } else c.appendChild(h("span", { class: t.cls, text: t.text }));
+        }
+        c.appendChild(a);
       });
       return row;
     }
 
-    function show(key, after, instant) {
-      var res = apiResponses()[key];
+    function render(res, instant, after) {
       var id = ++run;
+      current = res;
       // Fit objects and arrays to the panel width: monospace glyphs are ~0.6em wide, minus the line-number gutter.
-      var fs = parseFloat(getComputedStyle(body).fontSize) || 11.5;
-      var fit = Math.floor((body.clientWidth - 4.2 * fs) / (fs * 0.6));
-      var lines = jsonLines(res.body, Math.max(26, Math.min(56, fit)));
-      var bytes = new Blob([JSON.stringify(res.body, function (k, v) { return v && v.__link ? v.text : v; })]).size;
-      methodEl.textContent = res.method || "GET";
+      var fs = parseFloat(getComputedStyle(body).fontSize) || 12;
+      var fit = Math.floor((body.clientWidth - 4.4 * fs) / (fs * 0.6));
+      var lines = jsonLines(res.body, Math.max(26, Math.min(64, fit)));
+      var bytes = new Blob([JSON.stringify(JSON.parse(plain(res.body)))]).size;
+      methodEl.value = res.method;
       methodEl.classList.toggle("is-post", res.method === "POST");
-      pathEl.textContent = res.path;
+      input.value = res.path;
       statusEl.textContent = "···";
       statusEl.className = "api-status is-pending";
+      metaEl.textContent = res.method + " " + res.path;
       body.textContent = "";
-      var pre = h("pre", { class: "j" });
       var code = h("code");
-      pre.appendChild(code);
-      body.appendChild(pre);
+      body.appendChild(h("pre", { class: "j" }, [code]));
       body.scrollTop = 0;
+      navBtns.forEach(function (b) {
+        var on = b.dataset.key === res.key;
+        b.setAttribute("aria-current", on ? "true" : "false");
+        // on phones the endpoint list is a horizontal strip: keep the active one in view
+        var strip = b.closest(".api-nav");
+        if (on && strip && strip.scrollWidth > strip.clientWidth) {
+          var l = b.offsetLeft - strip.offsetLeft, r = l + b.offsetWidth;
+          if (l < strip.scrollLeft || r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = l - 8;
+        }
+      });
+      backBtn.disabled = at <= 0;
+      fwdBtn.disabled = at >= trail.length - 1;
 
       function done() {
-        statusEl.textContent = res.status || "200 OK";
-        statusEl.className = "api-status";
+        statusEl.textContent = res.status;
+        statusEl.className = "api-status" + (res.code >= 400 ? " is-error" : "");
         metaEl.textContent = "application/json · " + bytes + " B · " + (navigator.onLine ? "served locally" : "served offline");
         if (after) after();
       }
-
       if (instant || reducedMotion.matches) {
         lines.forEach(function (l) { code.appendChild(lineNode(l)); });
         return done();
       }
-      // Stream lines in, like a response arriving.
+      // Stream lines in, like a response arriving; long responses stream faster.
+      var gap = Math.max(8, Math.min(28, Math.round(700 / lines.length)));
       var i = 0;
       setTimeout(function step() {
         if (id !== run) return;
         if (i < lines.length) {
           code.appendChild(lineNode(lines[i++]));
-          setTimeout(step, 28);
+          setTimeout(step, gap);
         } else done();
-      }, 260);
+      }, 220);
     }
 
-    function select(tab, focus) {
-      tabs.forEach(function (t) {
-        var on = t === tab;
-        t.setAttribute("aria-selected", on ? "true" : "false");
-        t.tabIndex = on ? 0 : -1;
-      });
-      body.setAttribute("aria-labelledby", tab ? tab.id : "apiHire");
-      if (tab && focus) tab.focus();
+    function send(method, path, opts) {
+      opts = opts || {};
+      var res = apiRoute(method, path);
+      if (!opts.fromHistory) {
+        trail = trail.slice(0, at + 1);
+        trail.push({ method: res.method, path: res.path });
+        at = trail.length - 1;
+      }
+      var after = null;
+      if (res.key === "hire" && res.code === 202) {
+        after = function () {
+          setTimeout(function () {
+            window.location.href = "mailto:" + P.email + "?subject=" + encodeURIComponent("Role at your company");
+          }, 500);
+        };
+      }
+      render(res, opts.instant, after);
     }
 
-    tabs.forEach(function (t, i) {
-      t.addEventListener("click", function () { select(t); show(t.dataset.ep); });
-      t.addEventListener("keydown", function (e) {
-        var j = null;
-        if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
-        else if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
-        else if (e.key === "Home") j = 0;
-        else if (e.key === "End") j = tabs.length - 1;
-        if (j == null) return;
-        e.preventDefault();
-        select(tabs[j], true);
-        show(tabs[j].dataset.ep);
-      });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      send(methodEl.value, input.value);
+    });
+    methodEl.addEventListener("change", function () { methodEl.classList.toggle("is-post", methodEl.value === "POST"); });
+
+    // Any element with data-route inside the client (sidebar, hint, links in a response) sends a GET
+    root.addEventListener("click", function (e) {
+      var el = e.target.closest ? e.target.closest("[data-route]") : null;
+      if (!el || !root.contains(el)) return;
+      e.preventDefault();
+      send("GET", el.getAttribute("data-route"));
+      if (el.classList.contains("j-route")) body.focus({ preventScroll: true });
     });
 
-    document.getElementById("apiHire").addEventListener("click", function () {
-      select(null);
-      show("hire", function () {
-        setTimeout(function () {
-          window.location.href = "mailto:" + P.email + "?subject=" + encodeURIComponent("Role at your company");
-        }, 500);
-      });
+    backBtn.addEventListener("click", function () {
+      if (at <= 0) return;
+      at--;
+      send(trail[at].method, trail[at].path, { fromHistory: true });
     });
+    fwdBtn.addEventListener("click", function () {
+      if (at >= trail.length - 1) return;
+      at++;
+      send(trail[at].method, trail[at].path, { fromHistory: true });
+    });
+
+    copyBtn.addEventListener("click", function () {
+      if (!current) return;
+      var text = plain(current.body);
+      var ok = function () {
+        copyBtn.textContent = "Copied";
+        setTimeout(function () { copyBtn.textContent = "Copy"; }, 1400);
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, function () {});
+      else {
+        var ta = h("textarea", { style: "position:fixed;opacity:0" });
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); ok(); } catch (err) { /* nothing to do */ }
+        ta.remove();
+      }
+    });
+
+    document.getElementById("apiHire").addEventListener("click", function () { send("POST", "/v1/hire"); });
 
     window.addEventListener("online", function () { metaEl.textContent = metaEl.textContent.replace("served offline", "served locally"); });
     window.addEventListener("offline", function () { metaEl.textContent = metaEl.textContent.replace("served locally", "served offline"); });
@@ -887,28 +1420,26 @@
     window.addEventListener("resize", function () {
       clearTimeout(rt);
       rt = setTimeout(function () {
-        if (Math.abs(body.clientWidth - lastW) < 24) return;
+        if (Math.abs(body.clientWidth - lastW) < 24 || !current) return;
         lastW = body.clientWidth;
-        var sel = tabs.filter(function (t) { return t.getAttribute("aria-selected") === "true"; })[0];
-        if (sel) show(sel.dataset.ep, null, true);
+        render(apiRoute(current.method, current.path), true);
       }, 200);
     });
 
-    show("joseph");
+    send("GET", "/v1/joseph");
   }
 
   /* ---------- Offline: service worker, network status, install ---------- */
 
   function initOffline() {
-    var text = document.getElementById("netEyebrowText");
-    var eyebrow = document.getElementById("netEyebrow");
-    var normal = text ? text.textContent : "";
+    // Empty while online; shows a note above the headline only when the visitor goes offline.
+    var status = document.getElementById("netStatus");
 
     function update() {
-      if (!text) return;
-      var off = !navigator.onLine;
-      text.textContent = off ? "You're offline. This page still works. That's the point." : normal;
-      eyebrow.classList.toggle("is-offline", off);
+      if (!status) return;
+      status.innerHTML = navigator.onLine ? "" :
+        '<p class="eyebrow is-offline"><span class="status-dot" aria-hidden="true"></span>' +
+        "You're offline. This page still works. That's the point.</p>";
     }
     window.addEventListener("online", update);
     window.addEventListener("offline", update);

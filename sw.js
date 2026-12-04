@@ -4,7 +4,7 @@
    - Images and fonts: cache first. The CV PDF is network first so a rebuilt CV is never stale.
    Bump VERSION when the PRECACHE list changes. */
 
-var VERSION = "2026-12-04";
+var VERSION = "2026-12-04-2";
 var CORE = "core-" + VERSION;
 var RUNTIME = "runtime-" + VERSION;
 
@@ -19,6 +19,7 @@ var PRECACHE = [
   "assets/js/demo.js",
   "assets/js/cv.js",
   "assets/data/profile.js",
+  "assets/data/land.js",
   "assets/imgs/favicon.svg",
   "assets/imgs/apple-touch-icon.png",
   "assets/imgs/icon-192.png",

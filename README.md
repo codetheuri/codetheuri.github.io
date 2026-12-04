@@ -47,7 +47,8 @@ and bump `VERSION`.**
 
 ## Files
 
-- `assets/css/style.css`, `assets/js/script.js`: home page (API panel in the hero, filters, command menu with `/` or Ctrl/⌘+K, hover previews, theme, offline status)
+- `assets/css/style.css`, `assets/js/script.js`: home page (API client in the hero: routes live in `apiRoute()`, all built from `profile.js`; filters, command menu with `/` or Ctrl/⌘+K, hover previews, theme, offline status)
 - `assets/js/demo.js`: the "Pull the plug" offline-sync demo (outbox, backoff, idempotent server; state kept in localStorage)
+- `assets/data/land.js`: land dots for the working-hours map in Contact (Natural Earth 1:110m, public domain). The map, day/night shading and city list live in `initOverlap()` in `script.js`; the hours come from `workHours` and `timezone` in `profile.js`
 - `assets/css/cv.css`, `assets/js/cv.js`: CV page
 - `robots.txt`, `sitemap.xml`, `assets/imgs/og.png`: SEO and link previews
